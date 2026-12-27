@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- IDENTITY_NAME, PUBLISHER_ID, PUBLISHER_NAME, APP_NAME and APP_VERSION are filled in by .github/workflows/store.yml -->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap rescap">
+  <Identity Name="IDENTITY_NAME" Publisher="PUBLISHER_ID" Version="APP_VERSION" ProcessorArchitecture="x64"/>
+  <Properties>
+    <DisplayName>APP_NAME</DisplayName>
+    <PublisherDisplayName>PUBLISHER_NAME</PublisherDisplayName>
+    <Logo>images\StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0"/>
+  </Dependencies>
+  <Resources>
+    <Resource Language="en-us"/>
+    <Resource Language="tr-tr"/>
+  </Resources>
+  <Applications>
+    <Application Id="App" Executable="NewYearsTree.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="APP_NAME" Description="A spinning 3D tree with snow for your desktop"
+                          BackgroundColor="transparent" Square150x150Logo="images\Square150.png" Square44x44Logo="images\Square44.png"/>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust"/>
+  </Capabilities>
+</Package>

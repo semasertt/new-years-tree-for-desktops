@@ -1,0 +1,64 @@
+name: Microsoft Store package
+
+# Run by hand from the Actions tab. The values are on the
+# "Product identity" page in Partner Center.
+on:
+  workflow_dispatch:
+    inputs:
+      identity: {description: "Package/Identity/Name", required: true}
+      publisher: {description: "Package/Identity/Publisher (CN=...)", required: true}
+      publisher_name: {description: "Publisher display name", required: true}
+      app_name: {description: "Reserved app name", required: true, default: "New Year's Tree for Desktops"}
+      version: {description: "Version, must end in .0", required: true, default: "1.0.0.0"}
+
+permissions:
+  contents: read
+
+jobs:
+  msix:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pyinstaller
+      - run: pyinstaller --noconfirm --windowed --name NewYearsTree --icon assets/icon.ico new_years_tree.py
+
+      - name: Drop Qt parts the app does not use
+        shell: pwsh
+        run: |
+          $qt = 'dist/NewYearsTree/_internal/PySide6'
+          Get-ChildItem $qt -File | Where-Object Name -match '^(opengl32sw|Qt6(Network|Qml|Quick|Pdf|Svg|VirtualKeyboard|OpenGL).*)\.dll$' | Remove-Item
+          Remove-Item "$qt/translations" -Recurse -ErrorAction SilentlyContinue
+          Get-ChildItem "$qt/plugins" -Directory | Where-Object Name -notin 'platforms','imageformats','styles' | Remove-Item -Recurse
+          Get-ChildItem "$qt/plugins/platforms" -File | Where-Object Name -ne 'qwindows.dll' | Remove-Item
+          Get-ChildItem "$qt/plugins/imageformats" -File | Where-Object Name -ne 'qico.dll' | Remove-Item
+          Copy-Item LICENSE, THIRD_PARTY.md dist/NewYearsTree
+          '{0:N0} MB' -f ((Get-ChildItem dist -Recurse | Measure-Object Length -Sum).Sum / 1MB)
+
+      - name: Make the package
+        shell: pwsh
+        env:
+          IDENTITY_NAME: ${{ inputs.identity }}
+          PUBLISHER_ID: ${{ inputs.publisher }}
+          PUBLISHER_NAME: ${{ inputs.publisher_name }}
+          APP_NAME: ${{ inputs.app_name }}
+          APP_VERSION: ${{ inputs.version }}
+        run: |
+          $x = Get-Content store/AppxManifest.xml -Raw
+          $x = $x -replace '(?s)<!--.*?-->', ''
+          foreach ($k in 'IDENTITY_NAME','PUBLISHER_ID','PUBLISHER_NAME','APP_NAME','APP_VERSION') {
+            $x = $x.Replace($k, [Security.SecurityElement]::Escape([Environment]::GetEnvironmentVariable($k)))
+          }
+          Set-Content dist/NewYearsTree/AppxManifest.xml $x.Trim() -Encoding utf8
+          Copy-Item store/images dist/NewYearsTree/images -Recurse
+          $make = Get-ChildItem "${env:ProgramFiles(x86)}/Windows Kits/10/bin/*/x64/makeappx.exe" | Sort-Object FullName | Select-Object -Last 1
+          & $make.FullName pack /d dist/NewYearsTree /p NewYearsTree.msix /o
+          if ($LASTEXITCODE) { throw 'makeappx failed' }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NewYearsTree-msix
+          path: NewYearsTree.msix

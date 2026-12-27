@@ -1,0 +1,81 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pyinstaller
+
+      - name: Test on Windows
+        run: python new_years_tree.py --selftest
+
+      - name: Build exe
+        run: pyinstaller --noconfirm --windowed --name NewYearsTree --icon assets/icon.ico new_years_tree.py
+
+      - name: Drop Qt parts the app does not use
+        shell: pwsh
+        run: |
+          $qt = 'dist/NewYearsTree/_internal/PySide6'
+          Get-ChildItem $qt -File | Where-Object Name -match '^(opengl32sw|Qt6(Network|Qml|Quick|Pdf|Svg|VirtualKeyboard|OpenGL).*)\.dll$' | Remove-Item
+          Remove-Item "$qt/translations" -Recurse -ErrorAction SilentlyContinue
+          Get-ChildItem "$qt/plugins" -Directory | Where-Object Name -notin 'platforms','imageformats','styles' | Remove-Item -Recurse
+          Get-ChildItem "$qt/plugins/platforms" -File | Where-Object Name -ne 'qwindows.dll' | Remove-Item
+          Get-ChildItem "$qt/plugins/imageformats" -File | Where-Object Name -ne 'qico.dll' | Remove-Item
+          Copy-Item LICENSE, THIRD_PARTY.md dist/NewYearsTree
+          '{0:N0} MB' -f ((Get-ChildItem dist -Recurse | Measure-Object Length -Sum).Sum / 1MB)
+
+      - name: Installer and zip
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --version 6.4.3 -y --no-progress }
+          $ver = if ($env:GITHUB_REF_NAME -match '^v(\d+(\.\d+)*)$') { $Matches[1] } else { '0.0.0' }
+          & $iscc "/DAppVer=$ver" setup.iss
+          if ($LASTEXITCODE) { throw 'installer build failed' }
+          Compress-Archive dist/NewYearsTree NewYearsTree-Windows.zip
+
+      - name: Install it and test the installed app
+        shell: pwsh
+        run: |
+          Remove-Item selftest.json
+          Start-Process ./NewYearsTree-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\NewYearsTree\NewYearsTree.exe"
+          $p = Start-Process $exe -ArgumentList '--selftest' -WorkingDirectory $PWD -PassThru
+          if (-not $p.WaitForExit(90000)) { $p.Kill(); throw 'app did not finish' }
+          Get-Content selftest.json
+
+      - name: Checksums
+        shell: pwsh
+        run: |
+          'SHA-256', '' | Set-Content notes.md
+          foreach ($f in 'NewYearsTree-Setup.exe', 'NewYearsTree-Windows.zip') {
+            "- ``$f``: ``$((Get-FileHash $f -Algorithm SHA256).Hash)``" | Add-Content notes.md
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NewYearsTree
+          path: |
+            NewYearsTree-Setup.exe
+            NewYearsTree-Windows.zip
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME NewYearsTree-Setup.exe NewYearsTree-Windows.zip --title $env:GITHUB_REF_NAME --notes-file notes.md
