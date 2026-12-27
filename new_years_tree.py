@@ -51,7 +51,7 @@ FPS = 24                  # prizdeyken akıcılık
 PIL_FPS = 12              # pildeyken (düşük: daha az şarj yer)
 AGAC_FPS = 10             # ağaç saniyede kaç kez yeniden çizilsin
 CPU_SINIRI = 60           # işlemci bu yüzdeyi geçince süs durup bekler
-KUTLAMA_SURESI = 60       # gece yarısı havai fişekler kaç saniye sürsün
+KUTLAMA_SURESI = 10       # gece yarısı havai fişekler kaç saniye sürsün
 BOSTA_DUR = 180           # bu kadar saniye dokunulmazsa dur
 # --------------------------------------------------------------------------
 
@@ -1039,12 +1039,12 @@ class HavaiFisek(QWidget):
     def ilerle(self, dt=.033):
         self.t += dt
         en, boy = self.width(), self.height()
-        if 0 <= self.t < KUTLAMA_SURESI - 4 and self.t >= self.siradaki:
+        if 0 <= self.t < KUTLAMA_SURESI - 2.6 and self.t >= self.siradaki:
             for _ in range(3 if self.t < 1 else random.choice((1, 1, 2))):
                 y = boy * random.uniform(.14, .42)
                 sure = random.uniform(.8, 1.1)
                 self.fuzeler.append([en * random.uniform(.1, .9), boy, y, 0.0, sure])
-            self.siradaki = self.t + random.uniform(.18, .62)
+            self.siradaki = self.t + random.uniform(.15, .42)
         for f in self.fuzeler:
             f[3] += dt
             if f[3] >= f[4]:
@@ -1102,7 +1102,7 @@ class HavaiFisek(QWidget):
                 self.yazi_ciz(p, str(sn), .30, self.height() * .40 * (1.12 - .12 * min(1, ic * 5)),
                               min(1, (1 - ic) * 4))
         else:
-            belir = min(1, self.t / .5) * min(1, max(0, (KUTLAMA_SURESI - self.t) / 2))
+            belir = min(1, self.t / .5) * min(1, max(0, (KUTLAMA_SURESI - self.t) / 1.2))
             self.yazi_ciz(p, str(self.yil), .27, self.height() * .27, belir)
             self.yazi_ciz(p, yazi("mutlu"), .45, self.height() * .095, belir)
 
