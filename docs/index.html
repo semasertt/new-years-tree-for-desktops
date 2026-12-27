@@ -147,6 +147,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 28px}footer .wrap span:first-ch
 </main>
 <footer><div class="wrap"><span><span data-l="en">Designed and developed by</span><span data-l="tr">Tasarım ve geliştirme:</span> <a href="https://github.com/semasertt">Sema Sert</a></span><a href="https://github.com/semasertt/new-years-tree-for-desktops"><span data-l="en">Source code</span><span data-l="tr">Kaynak kodu</span></a><a href="privacy.html"><span data-l="en">Privacy</span><span data-l="tr">Gizlilik</span></a><a href="https://github.com/semasertt/new-years-tree-for-desktops/blob/main/LICENSE"><span data-l="en">MIT License</span><span data-l="tr">MIT lisansı</span></a></div></footer>
 
+<script src="tree.js"></script>
 <script>
 const $=q=>document.querySelector(q),html=document.documentElement,calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let sunny=false,total=0;
@@ -162,15 +163,13 @@ $('#sky').onclick=()=>{sunny=!sunny;labels()};labels();countdown();
 // Download count, straight from GitHub. Hidden until there is one.
 fetch('https://api.github.com/repos/semasertt/new-years-tree-for-desktops/releases?per_page=100').then(r=>r.ok?r.json():[]).then(l=>{total=l.flatMap(r=>r.assets).reduce((n,a)=>n+a.download_count,0);labels()}).catch(()=>{});
 
-// Tree: 60 frames rendered by the app itself
-const TW=475,TH=519,N=60,COLS=10,tree=$('#tree'),tc=tree.getContext('2d'),sheet=new Image();
-tree.width=TW*2;tree.height=TH*2;tc.imageSmoothingQuality='high';
-let ang=5,vel=0,drag=null,ready=false;
-sheet.onload=()=>{ready=true;drawTree()};sheet.src='tree-60.webp';
-function frame(i,a){i=((i%N)+N)%N;tc.globalAlpha=a;tc.drawImage(sheet,i%COLS*TW,(i/COLS|0)*TH+3,TW,TH-3,0,6,TW*2,TH*2-6)}
-function drawTree(){if(!ready)return;tc.clearRect(0,0,TW*2,TH*2);frame(Math.round(ang),1)}
+// Tree: drawn live, see tree.js
+const tree=$('#tree'),pine=createTree(tree);
+let ang=.55,vel=0,drag=null,cost=0,skip=0;
+function sizeTree(){pine.resize(tree.clientWidth);drawTree()}
+function drawTree(){const a=performance.now();pine.draw(ang,t);cost=cost*.9+(performance.now()-a)*.1}
 tree.onpointerdown=e=>{drag=e.clientX;tree.setPointerCapture(e.pointerId)};
-tree.onpointermove=e=>{if(drag===null)return;const d=(e.clientX-drag)*.11;drag=e.clientX;ang+=d;vel=d;drawTree()};
+tree.onpointermove=e=>{if(drag===null)return;const d=(e.clientX-drag)*.0115;drag=e.clientX;ang+=d;vel=d};
 tree.onpointerup=tree.onpointercancel=()=>drag=null;
 
 // Snow that lands on the download button and the bottom edge
@@ -197,9 +196,9 @@ function paint(){x.clearRect(0,0,W,H);
  if(sunA>.01)sun(W*.56,-70+180*sunA,W<700?22:32,sunA);
  x.fillStyle='#f8fbff';x.globalAlpha=(1-sunA)*.85;for(const f of flakes){x.beginPath();x.arc(f.x,f.y,f.r,0,7);x.fill()}x.globalAlpha=1;
  for(const p of piles){if(Math.max(...p.h)<.4)continue;x.beginPath();x.moveTo(p.l,p.y+1);p.h.forEach((v,i)=>x.lineTo(p.l+(i+.5)*STEP,p.y-v));x.lineTo(p.l+p.h.length*STEP,p.y+1);if(p.r)for(let i=p.h.length-1;i>=0;i--)x.lineTo(p.l+(i+.5)*STEP,p.y+1+p.h[i]*(.3+.2*Math.sin(i*.9)));x.fill()}}
-function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(scrollY<H){step(dt);paint();if(drag===null){vel*=.94;ang+=vel+dt*N/12;drawTree()}}requestAnimationFrame(loop)}
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(scrollY<H){step(dt);paint();if(drag===null){vel*=.94;ang+=vel+dt*.14}if(++skip>=(cost>9?3:cost>5?2:1)){skip=0;drawTree()}}requestAnimationFrame(loop)}
 $('#view input').oninput=e=>$('#view').style.setProperty('--x',e.target.value+'%');
-layout();addEventListener('resize',layout);document.fonts&&document.fonts.ready.then(layout);
+layout();sizeTree();addEventListener('resize',()=>{layout();sizeTree()});document.fonts&&document.fonts.ready.then(layout);
 if(calm){for(let i=0;i<3000;i++)step(.033);paint();$('#sky').onclick=()=>{sunny=!sunny;labels();for(let i=0;i<(sunny?300:3000);i++)step(.033);paint()}}else requestAnimationFrame(loop);
 </script>
 </body>
