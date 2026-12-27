@@ -21,22 +21,23 @@ from pathlib import Path
 
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # daha az bellek
 import numpy as np  # noqa: E402
-from PySide6.QtCore import QElapsedTimer, QLocale, QPointF, QRectF, QSharedMemory, QStandardPaths, Qt, QThread, QTimer
-from PySide6.QtGui import (QAction, QActionGroup, QColor, QFont, QFontDatabase, QFontMetricsF, QIcon, QImage, QLinearGradient,
+from PySide6.QtCore import QElapsedTimer, QEvent, QLocale, QPointF, QRectF, QSharedMemory, QStandardPaths, Qt, QThread, QTimer
+from PySide6.QtGui import (QAction, QActionGroup, QColor, QCursor, QFont, QFontDatabase, QFontMetricsF, QIcon, QImage, QLinearGradient,
                            QPainter, QPainterPath, QPen,
                            QPixmap, QPixmapCache, QPolygonF, QRadialGradient)
 from PySide6.QtWidgets import (QApplication, QMenu, QMessageBox,
                                QSystemTrayIcon, QWidget)
 
 # ------------------------------------------------------------------ AYARLAR
-KAR_SAYISI = 170          # ekrandaki tane sayısı
+KAR_SAYISI = 170          # "normal" kar: ekrandaki tane sayısı
 KAR_HIZI = 60             # ortalama düşme hızı (piksel/saniye)
 BIRIKME = 1.6             # büyüdükçe kar daha çabuk birikir
 IKON_KAR_MAX = 9          # ikon üstündeki en yüksek kar (piksel)
 ZEMIN_KAR_MAX = 26        # görev çubuğunun üstündeki en yüksek kar
 IKON_KAYDIR = 0           # kar ikonun üstünde havada duruyorsa artır (piksel)
-GUNES_ESIGI = 0.7         # zemindeki kar bu kadar dolunca güneş açar (0-1)
-GUNES_SURESI = 9          # kendi açan güneş kaç saniye kalsın (0: açmasın)
+GUNES_ESIGI = 0.97        # zemindeki kar bu kadar dolunca (0-1)...
+GUNES_BEKLE = 300         # ...ve bu kadar saniye dolu kalınca güneş açar
+GUNES_SURESI = 9          # kendiliğinden açan güneş kaç saniye kalsın (0: açmasın)
 ERIME_SURESI = 5          # güneş açınca kar kaç saniyede erisin
 AGAC_BOY = 300            # ilk boyu (sonra fare tekerleğiyle ayarlanır)
 EN_KUCUK, EN_BUYUK = 140, 480
@@ -47,9 +48,9 @@ ISIKLAR = ["#ff4d4d", "#ffd24d", "#4dc3ff", "#ff7ad9", "#7dff8a"]
 PALET = ["#e63946", "#ffb703", "#fff3d6", "#2ec466", "#3aa7ff", "#8b5cf6",
          "#ff6fb5", "#ff7b2e"]    # düzenlerken seçilen renkler
 ORTU_RENGI = "#c1121f"    # ağacın altındaki örtü
-FPS = 24                  # prizdeyken akıcılık
+FPS = 30                  # prizdeyken akıcılık
 PIL_FPS = 12              # pildeyken (düşük: daha az şarj yer)
-AGAC_FPS = 10             # ağaç saniyede kaç kez yeniden çizilsin
+AGAC_FPS = 15             # ağaç saniyede kaç kez yeniden çizilsin
 CPU_SINIRI = 60           # işlemci bu yüzdeyi geçince süs durup bekler
 KUTLAMA_SURESI = 10       # gece yarısı havai fişekler kaç saniye sürsün
 BOSTA_DUR = 180           # bu kadar saniye dokunulmazsa dur
@@ -82,6 +83,9 @@ TEMALAR = {
                ["#ffffff"] * 6),
 }
 
+YILDIZ_RENGI = "#ffb703"  # tepedeki yıldızın kendi altın rengi
+YILDIZ_TEMA = {"buz": "#a9d8fa", "seker": "#ff8fc4"}      # ötekilerde altın
+KAR_SEVIYE = {"yok": 0, "az": 60, "normal": KAR_SAYISI, "yogun": 300}
 IKON_PAY = 4              # öğenin üstüyle ikon resmi arası (100% ölçekte piksel)
 SUTUN = 3                 # birikme haritasının sütun genişliği (piksel)
 ESKI_KAYIT = Path.home() / ".yilbasi.json"
@@ -97,16 +101,18 @@ METIN = {
         "isik": "Işıkları aç/kapat", "don": "Ağacı durdur/döndür",
         "kose": "Ağacı köşeye al (sol/sağ)", "hava": "Güneş / kar",
         "temizle": "Karı temizle", "kisayol": "Masaüstüne kısayol koy",
-        "cik": "Çıkış",
+        "cik": "Ağacı kapat", "cubuk": "Görev çubuğunda göster",
         "kisayol_sor": "Masaüstüne aç/kapa kısayolu koyayım mı?\n\n"
                        "Çift tıklayınca ağaç açılır, bir daha çift tıklayınca kapanır.",
         "sayac": "Geri sayımı göster/gizle", "prova": "Havai fişeği dene",
-        "kalan_gun": "{yil}'e {g} gün {s} saat", "kalan": "{yil}'e {sure}",
+        "kalan_gun": "{yil}'e {g} gün {s} saat {d} dk", "kalan": "{yil}'e {sure}",
         "mutlu": "Mutlu Yıllar",
         "ipucu_boyut": "Tekerlek: boyut  ·  Sürükle: taşı",
         "buyut": "Ağacı büyüt", "kucult": "Ağacı küçült",
         "ipucu": "Süse tıkla ya da sağdan tür seç",
         "ipucu_hepsi": "Soldan renk seç: hepsi değişir",
+        "kar": "Kar miktarı", "k_yok": "Karsız", "k_az": "Az", "k_normal": "Normal",
+        "k_yogun": "Yoğun",
         "model": "Ağaç modeli", "tema": "Renk teması", "rehber": "Nasıl kullanılır?",
         "m_klasik": "Klasik", "m_karli": "Karlı", "m_beyaz": "Beyaz",
         "m_gece": "Gece mavisi", "m_isik": "Işıktan ağaç",
@@ -120,8 +126,9 @@ METIN = {
             ("gunes", "Kar ve güneş", "Güneşe bas, biriken kar erisin."),
             ("kalem", "Kendin süsle", "Kaleme bas, bir renk seç, süse tıkla."),
             ("hediye", "Hediyeleri aç", "Kutulara tıkla, içlerinde sürpriz var."),
-            ("tasi", "Taşı ve boyutlandır", "Sürükleyerek taşı, tekerlekle büyüt."),
-            ("menu", "Daha fazlası sağ tıkta", "Ağaç modelleri, renk temaları ve bu rehber."),
+            ("tasi", "Taşı, büyüt, çevir", "Sürükle: taşı  ·  Kaydır: boyut  ·  Yana kaydır: çevir"),
+            ("menu", "Daha fazlası sağ tıkta", "Ağaç modelleri, renk temaları, kar miktarı."),
+            ("carpi", "Kapat", "Çarpıya bas ya da görev çubuğundaki ağaca tıkla."),
         ],
         "r_son": "Yılbaşı gecesi bilgisayarın açıksa havai fişekler seni bekliyor.",
         "r_tamam": "Başlayalım",
@@ -135,16 +142,18 @@ METIN = {
         "isik": "Lights on/off", "don": "Stop/spin the tree",
         "kose": "Move to corner (left/right)", "hava": "Sun / snow",
         "temizle": "Clear snow", "kisayol": "Add desktop shortcut",
-        "cik": "Quit",
+        "cik": "Close the tree", "cubuk": "Show on the taskbar",
         "kisayol_sor": "Add an on/off shortcut to your desktop?\n\n"
                        "Double-click it to open the tree, double-click again to close it.",
         "sayac": "Show/hide countdown", "prova": "Preview the fireworks",
-        "kalan_gun": "{g}d {s}h to {yil}", "kalan": "{sure} to {yil}",
+        "kalan_gun": "{g}d {s}h {d}m to {yil}", "kalan": "{sure} to {yil}",
         "mutlu": "Happy New Year",
         "ipucu_boyut": "Scroll to resize, drag to move",
         "buyut": "Bigger tree", "kucult": "Smaller tree",
         "ipucu": "Click an ornament, or pick a type on the right",
         "ipucu_hepsi": "Pick a color on the left to change them all",
+        "kar": "Snow", "k_yok": "No snow", "k_az": "Light", "k_normal": "Normal",
+        "k_yogun": "Heavy",
         "model": "Tree style", "tema": "Color theme", "rehber": "How to use",
         "m_klasik": "Classic", "m_karli": "Snowy", "m_beyaz": "White",
         "m_gece": "Midnight blue", "m_isik": "Tree of lights",
@@ -158,8 +167,9 @@ METIN = {
             ("gunes", "Snow and sun", "Press the sun to melt the snow."),
             ("kalem", "Make it yours", "Press the pencil, pick a color, click an ornament."),
             ("hediye", "Open the gifts", "Click a box to find a little surprise."),
-            ("tasi", "Move and resize", "Drag to move, scroll to resize."),
-            ("menu", "Right-click for more", "Tree styles, color themes and this guide."),
+            ("tasi", "Move, resize, turn", "Drag: move  ·  Scroll: resize  ·  Scroll sideways: turn"),
+            ("menu", "Right-click for more", "Tree styles, color themes, amount of snow."),
+            ("carpi", "Close it", "Press the cross, or click the tree on the taskbar."),
         ],
         "r_son": "Leave your PC on at midnight on New Year's Eve for the fireworks.",
         "r_tamam": "Let's start",
@@ -203,9 +213,15 @@ def sayac_metni():
     yil, sn = yila_kalan()
     sn = math.ceil(sn)
     if sn >= 86400:
-        return ek(yazi("kalan_gun").format(yil=yil, g=sn // 86400, s=sn % 86400 // 3600), yil)
+        return ek(yazi("kalan_gun").format(yil=yil, g=sn // 86400, s=sn % 86400 // 3600,
+                                              d=sn % 3600 // 60), yil)
     return ek(yazi("kalan").format(
         yil=yil, sure=f"{sn // 3600:02}:{sn % 3600 // 60:02}:{sn % 60:02}"), yil)
+
+
+def sayac_boyu(boy):
+    """Geri sayımın yazı boyu (piksel), ağacın boyuna göre."""
+    return int(max(10, min(17, boy * .043)))
 
 
 def ek(metin, yil):
@@ -427,6 +443,39 @@ def ikon_sekilleri():
     return sekiller
 
 
+def cop_durumu():
+    """(çöp kutusunun adı, boş mu). Windows'un o an gösterdiği simgeye bakar."""
+    from ctypes import wintypes as w
+    vp = ctypes.c_void_p
+    sh, ole = ctypes.WinDLL("shell32"), ctypes.WinDLL("ole32")
+
+    class SHFILEINFO(ctypes.Structure):
+        _fields_ = [("hIcon", vp), ("iIcon", ctypes.c_int), ("attr", w.DWORD),
+                    ("ad", w.WCHAR * 260), ("tip", w.WCHAR * 80)]
+
+    class STOK(ctypes.Structure):
+        _fields_ = [("boyut", w.DWORD), ("hIcon", vp), ("sira", ctypes.c_int),
+                    ("iIcon", ctypes.c_int), ("yol", w.WCHAR * 260)]
+
+    sh.SHGetSpecialFolderLocation.argtypes = [w.HWND, ctypes.c_int, ctypes.POINTER(vp)]
+    sh.SHGetFileInfoW.argtypes = [vp, w.DWORD, vp, w.UINT, w.UINT]
+    sh.SHGetFileInfoW.restype = ctypes.c_size_t
+    sh.SHGetStockIconInfo.argtypes = [ctypes.c_int, w.UINT, vp]
+    ole.CoTaskMemFree.argtypes, ole.CoTaskMemFree.restype = [vp], None
+    yer, bilgi, stok = vp(), SHFILEINFO(), STOK()
+    if sh.SHGetSpecialFolderLocation(None, 10, ctypes.byref(yer)) != 0:
+        return None, False
+    try:
+        sh.SHGetFileInfoW(yer, 0, ctypes.byref(bilgi), ctypes.sizeof(bilgi),
+                          0x8 | 0x200 | 0x4000)
+    finally:
+        ole.CoTaskMemFree(yer)
+    stok.boyut = ctypes.sizeof(stok)
+    if sh.SHGetStockIconInfo(31, 0x4000, ctypes.byref(stok)) != 0:      # boş kutu
+        return bilgi.ad, False
+    return bilgi.ad, stok.sira == bilgi.iIcon
+
+
 # ------------------------------------------------------------- Kar birikmesi
 class Yuzey:
     """Karın konabileceği bir yüzey: ikonun üst hattı ya da zemin.
@@ -508,6 +557,60 @@ class Yuzey:
         p.drawPath(yol)
 
 
+class Kova(Yuzey):
+    """Boş çöp kutusu: kar önce içini doldurur, dolunca üstünde birikir."""
+
+    def __init__(self, yz, sol, ust, kenar, dolu):
+        super().__init__(yz.sol, yz.taban, yz.adim, yz.sinir, True)
+        self.doluluk = 0.0
+        satir = np.flatnonzero(dolu.any(1))
+        boy, en = dolu.shape
+        bas, son = satir[0], satir[-1]
+        self.govde = []                        # (y, sol, sağ): kutunun içi, üstten alta
+        for i in range(13):
+            y = bas + (son - bas) * (.17 + .76 * i / 12)
+            x = np.flatnonzero(dolu[int(y)])
+            if len(x):
+                pay = (x[-1] - x[0]) * .10
+                self.govde.append((ust + y / boy * kenar, sol + (x[0] + pay) / en * kenar,
+                                   sol + (x[-1] + 1 - pay) / en * kenar))
+
+    def dolu_mu(self, x):
+        return self.doluluk >= 1 and super().dolu_mu(x)
+
+    def ekle(self, x, r):
+        if self.doluluk < 1:
+            self.doluluk = min(1.0, self.doluluk + r * .02)
+        else:
+            super().ekle(x, r)
+
+    def eri(self, miktar):
+        super().eri(miktar)
+        self.doluluk = max(0.0, self.doluluk - miktar * .9)
+
+    def ciz(self, p):
+        if self.doluluk > .02 and len(self.govde) > 2:
+            ilk, son = self.govde[0][0], self.govde[-1][0]
+            y = son - (son - ilk) * self.doluluk
+            alt = [q for q in self.govde if q[0] > y] or self.govde[-1:]
+            sol, sag = alt[0][1], alt[0][2]
+            tumsek = min(3.0, (sag - sol) * .08)
+            yol = QPainterPath(QPointF(sol, y))
+            yol.quadTo(QPointF((sol + sag) / 2, y - 2 * tumsek), QPointF(sag, y))
+            for q in alt:
+                yol.lineTo(q[2], q[0])
+            for q in alt[::-1]:
+                yol.lineTo(q[1], q[0])
+            yol.closeSubpath()
+            g = QLinearGradient(0, y - tumsek, 0, son)
+            g.setColorAt(0, QColor(255, 255, 255, 245))
+            g.setColorAt(1, QColor(214, 229, 246, 215))
+            p.setPen(Qt.NoPen)
+            p.setBrush(g)
+            p.drawPath(yol)
+        super().ciz(p)
+
+
 def zemin_yuzeyi(en, y):
     n = max(4, en // SUTUN + 1)
     return Yuzey(0, [y] * n, SUTUN,
@@ -515,7 +618,7 @@ def zemin_yuzeyi(en, y):
                  False)
 
 
-def ikon_yuzeyleri(sol, ust, kenar, alfa):
+def ikon_yuzeyleri(sol, ust, kenar, alfa, bos_kutu=False):
     """İkonun şeklinden, karın tutunacağı üst hatları çıkarır."""
     adim = 2
     n = max(6, int(kenar / adim))
@@ -562,6 +665,9 @@ def ikon_yuzeyleri(sol, ust, kenar, alfa):
             sinir[-1] += min(girinti, kenar * .2)
         sonuc.append(Yuzey(sol + parca[0] * adim,
                            [ust + q + IKON_KAYDIR for q in t], adim, sinir, True))
+    if bos_kutu and sonuc:
+        genis = max(range(len(sonuc)), key=lambda i: len(sonuc[i].h))
+        sonuc[genis] = Kova(sonuc[genis], sol, ust, kenar, alfa > 90)
     return sonuc
 
 
@@ -583,6 +689,7 @@ class Tane:
 # ------------------------------------------------------------------ 3D ağaç
 # Eksenler: x sağa, y yukarı, z bize doğru. Ağacın boyu 1 birim.
 EGIM = math.radians(11)   # ağaca hafif yukarıdan bakıyoruz
+EGIM_C, EGIM_S = math.cos(EGIM), math.sin(EGIM)
 
 
 def dal_boyu(t):
@@ -684,8 +791,11 @@ class Agac:
     def __init__(self, boy):
         self.isik_acik = True
         self.parti = False                     # yeni yılda ışıklar coşar
+        self.sayac_yeri = False
         self.kat = 2                           # 2 kat çözünürlükte hesapla
         self.tuval = None
+        self.son_aci, self.cs = 0.0, (1.0, 0.0)
+        self.halkalar = {}                     # örtünün kenarı: bir kere hesapla
         self.boyutla(boy)
         self.model_sec("klasik")
         self.ortu_rengi = ORTU_RENGI
@@ -705,6 +815,7 @@ class Agac:
             renk = {"kurabiye": "#e63946", "kurdele": "#e11d2e"}.get(
                 tur) or zar.choice(ISIKLAR)
             self.susler.append([math.cos(a) * r, y, math.sin(a) * r, tur, renk, i])
+        self.yildiz_sus = [0, .945, 0, "yildiz", YILDIZ_RENGI, 0]
         self.ekranda = []                      # fareyle seçmek için: (x, y, r, süs)
         # Hediyeler: açı, uzaklık, en, boy, kutu rengi, kurdele rengi
         self.hediyeler = [
@@ -730,27 +841,37 @@ class Agac:
         for sus in self.susler:
             sus[4] = {"kurdele": kurdele, "kurabiye": suslar[0]}.get(
                 sus[3]) or zar.choice(suslar)
+        self.yildiz_sus[4] = YILDIZ_TEMA.get(tema, YILDIZ_RENGI)
         for h, renk, serit in zip(self.hediyeler, kutular, seritler):
             h[4], h[5] = renk, serit
 
     def boyutla(self, boy):
         self.boy = boy
-        self.gen, self.yuk = int(boy * 1.08), int(boy * 1.18)
+        # Geri sayım açıksa altında ona yer bırak: hediyelerin önünü kapatmasın
+        self.alt = int(sayac_boyu(boy) * 1.4 + 9) if self.sayac_yeri else 0
+        self.gen, self.yuk = int(boy * 1.08), int(boy * 1.18) + self.alt
         self.W, self.H = self.gen * self.kat, self.yuk * self.kat
+        self.yogunluk = max(.4, min(1, (boy / 300) ** 1.7))   # küçük ağaca az iğne yeter
 
     # --- 3 boyuttan ekrana
     def izdusum(self, x, y, z, a):
         """Noktayı a kadar döndürür; ekran x, ekran y ve derinlik döndürür."""
-        c, s = math.cos(a), math.sin(a)
+        if a != self.son_aci:                  # bir karede yüzlerce kez aynı açı
+            self.son_aci, self.cs = a, (math.cos(a), math.sin(a))
+        c, s = self.cs
         x, z = x * c + z * s, z * c - x * s
-        ce, se = math.cos(EGIM), math.sin(EGIM)
-        y, z = y * ce - z * se, y * se + z * ce
+        y, z = y * EGIM_C - z * EGIM_S, y * EGIM_S + z * EGIM_C
         buyut = 1 + z * .22                    # yakındaki biraz daha büyük
         return (self.gen / 2 + x * buyut * self.boy,
-                self.yuk - self.boy * (.105 + y * buyut * .98), z)
+                self.yuk - self.alt - self.boy * (.105 + y * buyut * .98), z)
 
     def dallar(self, a):
-        x, y, z = self.izdusum(self.P[:, 0], self.P[:, 1], self.P[:, 2], a)
+        P, C = self.P, self.C
+        if self.model != "isik" and self.yogunluk < 1:
+            m, q = 16000, self.yogunluk        # içteki koniden ve dallardan birer pay
+            dilim = slice(int(m * (1 - q)), m + int(1500 * q) * 52)
+            P, C = P[dilim], C[dilim]
+        x, y, z = self.izdusum(P[:, 0], P[:, 1], P[:, 2], a)
         # Işık sol üstten ve önden geliyor
         yan = (x / self.gen - .5)
         golge = np.clip(.80 + z * 1.0 - yan * .55, .32, 1.3)
@@ -758,7 +879,7 @@ class Agac:
             golge = np.clip(.85 + z * .6, .45, 1.05)
         deger = np.full(len(z), 0xFF000000, np.uint32)
         for kanal, kay in ((0, 16), (1, 8), (2, 0)):     # tek tek: daha az bellek
-            deger |= np.minimum(self.C[:, kanal] * golge, 255).astype(np.uint32) << kay
+            deger |= np.minimum(C[:, kanal] * golge, 255).astype(np.uint32) << kay
         sira = np.argsort(z)                   # uzaktan yakına: yakındaki örter
         xi = np.clip((x[sira] * self.kat).astype(np.int32), 0, self.W - 2)
         yi = np.clip((y[sira] * self.kat).astype(np.int32), 0, self.H - 2)
@@ -841,9 +962,11 @@ class Agac:
     def ortu(self, p, a):
         """Ağacın altına serilen, kenarı beyaz tüylü yuvarlak örtü."""
         def halka(r, dalga):
-            q = [self.izdusum(math.cos(f) * (r + dalga * math.cos(f * 14)), 0,
-                              math.sin(f) * (r + dalga * math.cos(f * 14)), a)
-                 for f in (math.tau * i / 140 for i in range(140))]
+            if r not in self.halkalar:
+                self.halkalar[r] = [(math.cos(f) * (r + dalga * math.cos(f * 14)),
+                                     math.sin(f) * (r + dalga * math.cos(f * 14)))
+                                    for f in (math.tau * i / 140 for i in range(140))]
+            q = [self.izdusum(x, 0, z, a) for x, z in self.halkalar[r]]
             return [QPointF(x, y) for x, y, _ in q]
 
         dis, orta = halka(.425, .014), self.izdusum(0, .02, 0, a)
@@ -935,8 +1058,11 @@ class Agac:
     def yildiz(self, p, a, t):
         cx, cy, _ = self.izdusum(0, .945, 0, a)
         R = self.boy * .066
+        renk = QColor(self.yildiz_sus[4])
+        altin = renk == QColor(YILDIZ_RENGI)
+        self.ekranda.append((cx, cy, R * .85, self.yildiz_sus))
         if self.isik_acik:
-            isik(p, cx, cy, QColor("#ffd84d"), .75 + .25 * math.sin(t * 1.5),
+            isik(p, cx, cy, QColor("#ffd84d") if altin else renk.lighter(115), .75 + .25 * math.sin(t * 1.5),
                  R * 1.75, False)
         c, s = math.cos(a), math.sin(a)
         for yuz in (1, -1):                    # ön ve arka kabartma
@@ -961,7 +1087,12 @@ class Agac:
                     continue
                 g = max(0, -.45 * n[0] - .55 * n[1] + .7 * n[2])
                 p.setPen(Qt.NoPen)
-                p.setBrush(QColor(255, int(150 + 85 * g), int(25 + 120 * g * g)))
+                if altin:
+                    ton = QColor(255, int(150 + 85 * g), int(25 + 120 * g * g))
+                else:                          # seçilen renk, ışık alan yüzde açılır
+                    ton = QColor(*(min(255, int(k * (.62 + .38 * g) + (255 - k) * .45 * g * g))
+                                   for k in renk.getRgb()[:3]))
+                p.setBrush(ton)
                 p.drawPolygon(QPolygonF([QPointF(cx + x, cy + y)
                                          for x, y, _ in ekran]))
 
@@ -1018,7 +1149,7 @@ class Agac:
         for z, x, y, sus, uzak in gorunen:
             tur, renk, i = sus[3:]
             # Kenardan dönerken birden belirmesin, yavaşça açılsın
-            on = z - (self.yuk - y) / self.boy * .19 + .04
+            on = z - (self.yuk - self.alt - y) / self.boy * .19 + .04
             belir = min(1, max(0, on / .07))
             if belir <= 0:
                 continue
@@ -1472,7 +1603,232 @@ class HavaiFisek(QWidget):
         return resim, y - o.capHeight() / 2
 
 
+def user32():
+    """Pencere sırası için gereken Windows işlevleri."""
+    from ctypes import wintypes as w
+    u = ctypes.WinDLL("user32")
+    u.GetForegroundWindow.restype = u.GetWindow.restype = w.HWND
+    u.GetWindow.argtypes = [w.HWND, w.UINT]
+    u.FindWindowExW.argtypes = [w.HWND, w.HWND, w.LPCWSTR, w.LPCWSTR]
+    u.FindWindowExW.restype = w.HWND
+    u.GetClassNameW.argtypes = [w.HWND, w.LPWSTR, ctypes.c_int]
+    u.IsWindowVisible.argtypes = u.IsIconic.argtypes = u.GetTopWindow.argtypes = [w.HWND]
+    u.GetTopWindow.restype = w.HWND
+    u.ShowWindow.argtypes = [w.HWND, ctypes.c_int]
+    u.GetWindowThreadProcessId.argtypes = [w.HWND, ctypes.c_void_p]
+    u.GetWindowThreadProcessId.restype = w.DWORD
+    u.GetGUIThreadInfo.argtypes = [w.DWORD, ctypes.c_void_p]
+    u.GetWindowLongW.argtypes = [w.HWND, ctypes.c_int]
+    u.SetWindowPos.argtypes = [w.HWND, w.HWND] + [ctypes.c_int] * 4 + [w.UINT]
+    return u
+
+
+class Sira:
+    """Pencerelerimizi masaüstünün hemen üstünde, her programın altında tutar.
+
+    "Masaüstünü göster" (Win+D, touchpad'de üç parmakla aşağı) masaüstünü bütün
+    pencerelerin önüne çeker ve bizi arkada bırakır. "Her zaman üstte" olmak
+    çözüm değil: sonra açılan programın da önüne geçeriz. Onun için yalnızca
+    sıra bozulunca masaüstünün bir üstüne geri döneriz.
+    """
+    ALTTAKI, USTTEKI = 2, 3                    # GW_HWNDNEXT, GW_HWNDPREV
+    EN_USTTE, USTTE_DEGIL, EN_ALTA = -1, -2, 1
+
+    def __init__(self, u):
+        self.u, self.bekle, self.ust_uste = u, 0, 0
+        self.mecbur = False                    # masaüstü "üstte" tutuluyor: biz de öyleyiz
+        self.yazilan = 0
+
+    def sinif(self, h):
+        ad = ctypes.create_unicode_buffer(64)
+        self.u.GetClassNameW(h, ad, 64)
+        return ad.value
+
+    def yakalayan(self):
+        """Masaüstünde fareyi yakalayan pencerenin sınıfı; yoksa None."""
+        from ctypes import wintypes as w
+
+        class GUITHREADINFO(ctypes.Structure):
+            _fields_ = [("boyut", w.DWORD), ("bayrak", w.DWORD), ("etkin", w.HWND),
+                        ("odak", w.HWND), ("tutan", w.HWND), ("menu", w.HWND),
+                        ("tasinan", w.HWND), ("imlec", w.HWND), ("yer", w.RECT)]
+        masa = self.masa()
+        bilgi = GUITHREADINFO(boyut=ctypes.sizeof(GUITHREADINFO))
+        if not masa or not self.u.GetGUIThreadInfo(
+                self.u.GetWindowThreadProcessId(masa, None), ctypes.byref(bilgi)):
+            return None
+        return self.sinif(bilgi.tutan) if bilgi.tutan else None
+
+    def masaustu_onde(self):
+        h = self.u.GetForegroundWindow()
+        return not h or self.sinif(h) in ("Progman", "WorkerW")
+
+    def masa(self):
+        """İkonları taşıyan masaüstü penceresi."""
+        for tur in ("Progman", "WorkerW"):
+            h = None
+            for _ in range(60):
+                h = self.u.FindWindowExW(None, h, tur, None)
+                if not h:
+                    break
+                if self.u.FindWindowExW(h, None, "SHELLDLL_DefView", None):
+                    return h
+        return None
+
+    def ustte_mi(self, h):
+        return bool(self.u.GetWindowLongW(h, -20) & 8)     # WS_EX_TOPMOST
+
+    def program_mi(self, h):
+        """Ekranda duran, sıradan bir pencere mi?"""
+        return bool(self.u.IsWindowVisible(h) and not self.u.IsIconic(h)
+                    and not self.ustte_mi(h) and self.sinif(h) not in ("Progman", "WorkerW"))
+
+    def yaz(self, ne, masa, bizim):
+        """Koddan çalışırken sıranın nasıl bozulduğunu hata.log'a yazar (en çok 60 kez)."""
+        if getattr(sys, "frozen", False) or self.yazilan >= 60:
+            return
+        self.yazilan += 1
+        satir, h = [], self.u.GetTopWindow(None)
+        for _ in range(1500):
+            if not h:
+                break
+            if h == masa or h in bizim or self.u.IsWindowVisible(h):
+                satir.append(("MASA" if h == masa else f"BIZ{bizim.index(h)}" if h in bizim
+                              else self.sinif(h)[:24])
+                             + ("^" if self.ustte_mi(h) else "")
+                             + ("_" if self.u.IsIconic(h) else "")
+                             + ("" if self.u.IsWindowVisible(h) else "-"))
+            h = self.u.GetWindow(h, self.ALTTAKI)
+        on = self.u.GetForegroundWindow()
+        print(datetime.now().strftime("%H:%M:%S.%f")[:-4], ne, "| önde:",
+              self.sinif(on) if on else None, "|", " ".join(satir[:30]))
+
+    def program_var(self, masa):
+        """Masaüstünün üstünde açık bir program var mı?"""
+        h = masa
+        for _ in range(1500):
+            h = self.u.GetWindow(h, self.USTTEKI)
+            if not h:
+                return False
+            if self.program_mi(h):
+                return True
+        return False
+
+    def durum(self, bizim, masa=None):
+        """"tamam", "arkada" (masaüstü bizi örtüyor) ya da "onde" (programı örtüyoruz)."""
+        h, kalan = masa or self.masa(), set(bizim)
+        if not h:
+            return "masa yok"
+        for _ in range(1500):                  # masaüstünden yukarı doğru
+            h = self.u.GetWindow(h, self.USTTEKI)
+            if not h:
+                return "arkada"
+            if h in kalan:
+                if self.ustte_mi(h):
+                    return "onde"
+                kalan.discard(h)
+                if not kalan:
+                    return "tamam"
+            elif self.program_mi(h):
+                # Aramızda program var: üstümüzde bizden pencere kaldıysa ya onu
+                # örtüyor ya da masaüstünün arkasında
+                yukari = h
+                for _ in range(1500):
+                    yukari = self.u.GetWindow(yukari, self.USTTEKI)
+                    if not yukari:
+                        return "arkada"
+                    if yukari in kalan:
+                        return "onde"
+        return "tamam"
+
+    def koy(self, h, arkasina):
+        # boyut ve yer aynı kalsın, odak alma, Qt araya girmesin
+        self.u.SetWindowPos(h, arkasina, 0, 0, 0, 0, 0x613)
+
+    def duzelt(self, bizim):
+        if self.bekle:                         # Windows direniyorsa inatlaşma
+            self.bekle -= 1
+            return
+        masa = self.masa()
+        for h in bizim:                        # gizlendi ya da küçültüldüyse geri getir
+            if self.u.IsIconic(h) or not self.u.IsWindowVisible(h):
+                self.yaz("gizlenmiş", masa, bizim)
+                self.u.ShowWindow(h, 4)        # odak almadan göster
+        if self.mecbur:
+            on = self.u.GetForegroundWindow()
+            if masa and self.ustte_mi(masa) and not self.program_var(masa) and not (
+                    on and on not in bizim and self.program_mi(on)):
+                return                         # masaüstü hâlâ önde, yerimizde kalalım
+            self.mecbur = False
+            self.yaz("masaüstü indi", masa, bizim)
+        durum = self.durum(bizim, masa)
+        if durum == "tamam" and self.sirali(bizim, masa):
+            self.ust_uste = 0
+            return
+        self.yaz(durum, masa, bizim)
+        self.ust_uste += 1
+        if masa and self.ustte_mi(masa) and durum == "arkada" and not self.program_var(masa):
+            for h in bizim[::-1]:              # masaüstünün kendisi "üstte" tutuluyor
+                self.koy(h, self.EN_USTTE)
+            self.mecbur, self.ust_uste = True, 0
+            return
+        if self.ust_uste > 4:
+            self.bekle, self.ust_uste = 12, 0
+        if not masa:
+            for h in bizim:
+                self.koy(h, self.EN_ALTA)
+            return
+        # Masaüstünün üstündeki en yakın program; hemen onun altına gireceğiz
+        ust = self.u.GetWindow(masa, self.USTTEKI)
+        for _ in range(1500):
+            if not ust or (ust not in bizim and self.program_mi(ust)):
+                break
+            ust = self.u.GetWindow(ust, self.USTTEKI)
+        if durum == "arkada" or not ust:
+            # Arka plandaki bir programın öne çıkmasının yolu: bir an "üstte" olup
+            # hemen vazgeçmek. Böylece sıradan pencerelerin en önünde kalırız ve
+            # sonra açılan her program bizim önümüze gelir.
+            for h in bizim[::-1]:
+                self.koy(h, self.EN_USTTE)
+                self.koy(h, self.USTTE_DEGIL)
+        if ust:
+            for h in bizim:
+                self.koy(h, ust)
+                ust = h
+
+    def sirali(self, bizim, masa):
+        """Ağaç karın üstünde mi? (bizim: üstten alta)"""
+        bekleyen, h = list(bizim), masa
+        for _ in range(1500):
+            h = self.u.GetWindow(h, self.USTTEKI)
+            if not h or not bekleyen:
+                break
+            if h == bekleyen[-1]:
+                bekleyen.pop()
+        return not bekleyen
+
+
+# Windows'ta pencerelerin sırasını Sira yönetir
+EN_ALTTA = Qt.WindowType(0) if sys.platform == "win32" else Qt.WindowStaysOnBottomHint
+
+
 # ----------------------------------------------------- Fareyle oynanan ağaç
+class Perde(QWidget):
+    """Süslerken ağacın arkasını kaplayan görünmez pencere: tıklayınca süsleme biter."""
+
+    def __init__(self, bitir):
+        super().__init__()
+        self.bitir = bitir
+        self.setWindowFlags(Qt.FramelessWindowHint | Qt.Tool | EN_ALTTA
+                            | Qt.WindowDoesNotAcceptFocus)
+        self.setAttribute(Qt.WA_ShowWithoutActivating)
+        self.setAttribute(Qt.WA_DeleteOnClose)
+        self.setWindowOpacity(.01)             # görünmez ama tıklanabilir
+
+    def mousePressEvent(self, _):
+        self.bitir()
+
+
 def dugme_simgesi(p, simge):
     """Merkezi (0, 0) olan düğme resmi."""
     if simge == "tamam":
@@ -1511,7 +1867,7 @@ def dugme_simgesi(p, simge):
 
 
 TURLER = ("top", "isik", "kurabiye", "kurdele")
-GRUPLAR = (*TURLER, "hediye")           # sağdaki sütun: hepsini birden boya
+GRUPLAR = (*TURLER, "hediye", "yildiz")           # sağdaki sütun: hepsini birden boya
 
 
 class AgacPenceresi(QWidget):
@@ -1523,8 +1879,7 @@ class AgacPenceresi(QWidget):
         self.agac = Agac(AGAC_BOY)
         self.resize(self.agac.gen, self.agac.yuk)
         if not kar.demo:
-            self.setWindowFlags(Qt.FramelessWindowHint | Qt.Tool
-                                | Qt.WindowStaysOnBottomHint
+            self.setWindowFlags(Qt.FramelessWindowHint | Qt.Tool | EN_ALTTA
                                 | Qt.WindowDoesNotAcceptFocus)
             self.setAttribute(Qt.WA_ShowWithoutActivating)
             self.setAttribute(Qt.WA_TranslucentBackground)
@@ -1540,6 +1895,8 @@ class AgacPenceresi(QWidget):
         self.ipucu_goster = True               # tekerlek hiç kullanılmadıysa
         self.grup = None                       # sağdan seçilen tür (hepsi)
         self.cevir = None                      # düzenlerken ağacı elle çevirme
+        self.sag_tus = None                    # sağ tuşla çevirme: son yer, toplam yol
+        self.savrulma = 0.0                    # elle çevirince kalan hız (radyan/saniye)
         self.tutulan = None                    # sürüklerken farenin tuttuğu yer
         self.konum = None                      # bırakıldığı yer (0-1 oranı)
         self.setCursor(Qt.OpenHandCursor)
@@ -1550,12 +1907,15 @@ class AgacPenceresi(QWidget):
         self.rehber_goruldu = False
         self.basilan = None                    # farenin bastığı hediye
         self.surpriz = None                    # açık hediyenin gösterisi
+        self.cubukta = True                    # görev çubuğunda simgesi olsun mu
+        self.perde = None                      # süslerken dışarı tıklamayı yakalar
         self.yukle()
+        self.sayac_yerini_ayarla()
         self.yerles()
 
     # Hediyenin rengi 4. sırada, ağaçtaki süslerin de öyle
     def boyanabilir(self):
-        return self.agac.susler + self.agac.hediyeler
+        return self.agac.susler + self.agac.hediyeler + [self.agac.yildiz_sus]
 
     def yukle(self):
         try:
@@ -1564,6 +1924,7 @@ class AgacPenceresi(QWidget):
             self.agac.isik_acik = bool(k["isik"])
             self.donuyor, self.sagda = bool(k["don"]), bool(k["sag"])
             self.rehber_goruldu = bool(k.get("rehber", False))
+            self.cubukta = bool(k.get("cubuk", True))
             if k.get("model") in MODELLER and k["model"] != "klasik":
                 self.agac.model_sec(k["model"])
             if QColor(k.get("ortu", "")).isValid():
@@ -1577,6 +1938,8 @@ class AgacPenceresi(QWidget):
                 self.benim = k["benim"]
             self.ipucu_goster = bool(k.get("ipucu", True))
             self.kar.sayac_acik = bool(k.get("sayac", True))
+            if k.get("kar") in KAR_SEVIYE:
+                self.kar.kar_miktari(k["kar"], hemen=True)
             self.kar.kutlanan = int(k.get("kutlanan", 0))
             self.agac.boyutla(max(EN_KUCUK, min(EN_BUYUK, int(k.get("boy", AGAC_BOY)))))
             self.resize(self.agac.gen, self.agac.yuk)
@@ -1604,6 +1967,7 @@ class AgacPenceresi(QWidget):
                 return
             try:
                 self.agac.ortu_rengi = QColor(self.benim["ortu"]).name()
+                self.agac.yildiz_sus[4] = YILDIZ_RENGI      # eski kayıtta olmayabilir
                 for h, renk in zip(self.agac.hediyeler, self.benim["serit"]):
                     h[5] = QColor(renk).name()
                 for no, renk in self.benim["renk"].items():
@@ -1629,7 +1993,8 @@ class AgacPenceresi(QWidget):
                 "sayac": self.kar.sayac_acik, "kutlanan": self.kar.kutlanan,
                 "tur": [sus[3] for sus in self.agac.susler],
                 "model": self.agac.model, "tema": self.tema, "benim": self.benim,
-                "rehber": self.rehber_goruldu, **self.renkler()}
+                "rehber": self.rehber_goruldu, "kar": self.kar.seviye,
+                "cubuk": self.cubukta, **self.renkler()}
         try:
             KAYIT.parent.mkdir(parents=True, exist_ok=True)
             KAYIT.write_text(json.dumps(veri), "utf-8")
@@ -1662,7 +2027,17 @@ class AgacPenceresi(QWidget):
     def duzenle_degis(self):
         self.duzenle = not self.duzenle
         self.surpriz = self.agac.acilan = None
-        self.grup = None
+        self.grup = self.cevir = None
+        if self.duzenle and not self.kar.demo:
+            self.perde = Perde(self.duzenle_degis)
+            self.perde.setGeometry(self.kar.geometry())
+            self.perde.show()
+            if sys.platform != "win32":
+                self.raise_()
+            self.kar.sirala()
+        elif self.perde:
+            self.perde.close()
+            self.perde = None
         if self.duzenle and self.agac.boy < 270:      # küçük ağaçta renkler sığmaz
             self.eski_boy = self.agac.boy
             self.boyut_ver(270)
@@ -1689,6 +2064,18 @@ class AgacPenceresi(QWidget):
         self.surpriz = self.agac.acilan = None
         self.yeniden_ciz()
 
+    def sayac_yerini_ayarla(self):
+        """Geri sayım görünecekse ağacı biraz yukarı alır, yoksa yere oturtur."""
+        gerek = self.kar.sayac_acik and bool(sayac_metni())
+        if gerek == self.agac.sayac_yeri or self.tutulan is not None or self.surpriz:
+            return
+        self.agac.sayac_yeri = gerek
+        self.agac.boyutla(self.agac.boy)
+        self.resize(self.agac.gen, self.agac.yuk)
+        self.agac.ekranda = []
+        self.yerles()
+        self.yeniden_ciz()
+
     def boyut_degis(self, adim):
         self.ipucu_goster = False
         self.eski_boy = None
@@ -1696,8 +2083,19 @@ class AgacPenceresi(QWidget):
         self.kaydet()
 
     def wheelEvent(self, olay):
-        self.boyut_degis(olay.angleDelta().y() / 120 * 20)
+        d = olay.angleDelta()
+        if abs(d.x()) > abs(d.y()):            # touchpad'de iki parmakla yana
+            self.elle_cevir(d.x() * .0022)
+        elif d.y():
+            self.boyut_degis(d.y() / 120 * 20)
         olay.accept()
+
+    def elle_cevir(self, aci):
+        """Ağacı elle döndürür; bırakınca biraz daha dönüp yavaşlar."""
+        self.aci = (self.aci + aci) % math.tau
+        self.savrulma = max(-7.0, min(7.0, self.savrulma * .6 + aci * 9))
+        self.surpriz = self.agac.acilan = None
+        self.yeniden_ciz()
 
     def konumu_al(self):
         g = self.alan()
@@ -1743,7 +2141,7 @@ class AgacPenceresi(QWidget):
         self.uzerinde = True
 
     def leaveEvent(self, _):
-        if self.tutulan is None and self.cevir is None:
+        if self.tutulan is None and self.cevir is None and self.sag_tus is None:
             self.uzerinde = False
             self.fare = QPointF(-99, -99)
             self.update()
@@ -1751,6 +2149,14 @@ class AgacPenceresi(QWidget):
     def mouseMoveEvent(self, olay):
         self.uzerinde = True
         self.fare = olay.position()
+        if self.sag_tus is not None:           # sağ tuşla sürükleyerek çevir
+            x = olay.globalPosition().x()
+            fark = x - self.sag_tus[0]
+            self.sag_tus = [x, self.sag_tus[1] + abs(fark)]
+            if self.sag_tus[1] > 5:
+                self.setCursor(Qt.SizeHorCursor)
+                self.elle_cevir(fark * .012)
+            return
         if self.tutulan is None:
             self.update()                      # süs duruyorken de düğmeler çıksın
         if self.tutulan is not None:           # sürükleniyor
@@ -1769,8 +2175,11 @@ class AgacPenceresi(QWidget):
                        or self.duzenle or self.hediye_bul(self.fare) else Qt.OpenHandCursor)
 
     def mousePressEvent(self, olay):
-        if olay.button() != Qt.LeftButton:
+        if olay.button() == Qt.RightButton and self.tutulan is None:
+            self.sag_tus, self.savrulma = [olay.globalPosition().x(), 0.0], 0.0
+        if olay.button() != Qt.LeftButton or self.sag_tus is not None:
             return
+        self.savrulma = 0.0
         is_ = self.dugme_bul(olay.position())
         if is_:
             is_()
@@ -1793,6 +2202,7 @@ class AgacPenceresi(QWidget):
                 self.boya([bulunan[3]])
             else:
                 self.cevir = f.x()
+                self.basilan_yer = olay.globalPosition()
         else:
             self.basilan = self.hediye_bul(olay.position())
             self.basilan_yer = olay.globalPosition()
@@ -1800,7 +2210,26 @@ class AgacPenceresi(QWidget):
             self.setCursor(Qt.ClosedHandCursor)
             self.kar.hizli_mod(True)
 
+    def kenarda_mi(self, f):
+        """Süslerken: ağacın ve renk düğmelerinin dışında mı?"""
+        if any(math.hypot(f.x() - q.x(), f.y() - q.y()) < 24 for q, _ in self.fircalar()):
+            return False
+        t = max(0, min(1, (f.y() / self.height() - .04) / .80))   # 0 tepe, 1 etek
+        return abs(f.x() - self.width() / 2) > self.width() * (.06 + .40 * t)
+
     def mouseReleaseEvent(self, olay):
+        if olay.button() == Qt.RightButton and self.sag_tus is not None:
+            yol, self.sag_tus = self.sag_tus[1], None
+            self.setCursor(Qt.OpenHandCursor)
+            if yol <= 5:                       # çevirmedi, yalnızca sağ tıkladı
+                self.menu_ac(olay.globalPosition().toPoint())
+            return
+        if self.duzenle and self.cevir is not None:
+            self.cevir = None
+            kayma = olay.globalPosition() - self.basilan_yer
+            if math.hypot(kayma.x(), kayma.y()) < 5 and self.kenarda_mi(olay.position()):
+                self.duzenle_degis()           # çevirmedi, boşluğa tıkladı
+            return
         self.cevir = None
         if olay.button() != Qt.LeftButton or self.tutulan is None:
             return
@@ -1816,8 +2245,11 @@ class AgacPenceresi(QWidget):
         self.kaydet()
 
     def contextMenuEvent(self, olay):
+        olay.accept()                          # menüyü sağ tuş bırakılınca biz açıyoruz
+
+    def menu_ac(self, yer):
         if self.menu:
-            self.menu.popup(olay.globalPos())
+            self.menu.popup(yer)
             self.menu.activateWindow()         # dışına tıklayınca kapansın
 
     # --- hediyeler
@@ -1932,6 +2364,14 @@ class AgacPenceresi(QWidget):
         self.hiz += (hedef - self.hiz) * min(1, dt * 7)    # yumuşak dur/kalk
         if DONME_SURESI:
             self.aci = (self.aci + math.tau * dt / DONME_SURESI * self.hiz) % math.tau
+        if self.sag_tus is not None:           # elde tutarken: durursa hız da sönsün
+            self.savrulma *= math.exp(-14 * dt)
+        elif abs(self.savrulma) > .02:
+            self.aci = (self.aci + self.savrulma * dt) % math.tau
+            self.savrulma *= math.exp(-2.4 * dt)
+            self.resim = None                  # dönerken her karede çiz: akıcı olsun
+        else:
+            self.savrulma = 0.0
         if self.surpriz:
             self.surpriz_ilerlet(dt)
         self.update()
@@ -1946,7 +2386,7 @@ class AgacPenceresi(QWidget):
         # Ağacı her karede baştan çizmek pahalı: saniyede AGAC_FPS kez yeter
         oran = self.devicePixelRatioF()
         hiz = AGAC_FPS if self.kar.fps == FPS else AGAC_FPS / 2      # pilde yarısı
-        if self.resim is None or self.t - self.resim_t >= 1 / hiz - .001:
+        if self.resim is None or self.t - self.resim_t >= 1 / hiz - .012:
             self.resim = QPixmap(self.size() * oran)
             self.resim.setDevicePixelRatio(oran)
             self.resim.fill(Qt.transparent)
@@ -2017,6 +2457,13 @@ class AgacPenceresi(QWidget):
                 p.setPen(QPen(QColor("#fff3d6"), 1.5))
                 p.drawEllipse(QPointF(yer.x() - 2.8, yer.y() - 6.4), 2.6, 1.8)
                 p.drawEllipse(QPointF(yer.x() + 2.8, yer.y() - 6.4), 2.6, 1.8)
+            elif firca == "yildiz":
+                p.save()
+                p.translate(yer)
+                p.scale(9.5, 9.5)
+                p.setPen(Qt.NoPen)
+                surpriz_yildiz(p)
+                p.restore()
             elif firca == "isik":
                 isik(p, yer.x(), yer.y(), QColor("#ffb703"), 1, 11)
             else:
@@ -2044,12 +2491,18 @@ class AgacPenceresi(QWidget):
         if not metin:
             return
         f = p.font()
-        f.setPixelSize(int(max(10, min(17, self.agac.boy * .043))))
+        f.setPixelSize(sayac_boyu(self.agac.boy))
         f.setBold(True)
         p.setFont(f)
         o = p.fontMetrics()
         # Rakamlar değişirken kutu titremesin: genişliği 0'larla ölç
-        en = o.horizontalAdvance("".join("0" if c.isdigit() else c for c in metin))
+        olcu = "".join("0" if c.isdigit() else c for c in metin)
+        en = o.horizontalAdvance(olcu)
+        if en > self.width() - 28:             # küçük ağaca sığsın
+            f.setPixelSize(max(7, int(f.pixelSize() * (self.width() - 28) / en)))
+            p.setFont(f)
+            o = p.fontMetrics()
+            en = o.horizontalAdvance(olcu)
         boy = o.height() + 5
         kutu = QRectF((self.width() - en) / 2 - 12, self.height() - boy - 3, en + 24, boy)
         p.setPen(QPen(QColor("#ffd166"), 1.2))
@@ -2085,6 +2538,8 @@ class Rehber(QWidget):
         self.setWindowTitle(f"{AD} - {yazi('rehber')}")
         self.setMouseTracking(True)
         self.satirlar = yazi("r_satir")
+        ekran = QApplication.primaryScreen().availableGeometry().height()
+        self.SATIR = max(44, min(self.SATIR, (ekran - 240) // len(self.satirlar)))
         self.resize(self.EN, 122 + self.SATIR * len(self.satirlar) + 104)
         self.tut, self.ustunde = None, False
         g = QApplication.primaryScreen().availableGeometry()
@@ -2165,7 +2620,7 @@ class Rehber(QWidget):
     @staticmethod
     def simge(p, ad):
         beyaz = QColor("#f4f6ff")
-        if ad in ("gunes", "kalem"):
+        if ad in ("gunes", "kalem", "carpi"):
             dugme_simgesi(p, ad)
         elif ad == "fare":
             p.setPen(QPen(QColor("#22283a"), .8))
@@ -2202,6 +2657,80 @@ class Rehber(QWidget):
             p.drawPath(yol)
 
 
+# --------------------------------------------------------------- Görev çubuğu
+def kucuk_simge():
+    """Küçükken de seçilen sade ağaç: saatin yanı ve görev çubuğu için."""
+    simge = QIcon()
+    for boy in (16, 20, 24, 32, 40, 48, 64, 128):
+        pm = QPixmap(boy, boy)
+        pm.fill(Qt.transparent)
+        p = QPainter(pm)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.scale(boy / 32, boy / 32)
+        p.setPen(Qt.NoPen)
+        sekil(p, "#8a5a33", [(13.6, 26), (18.4, 26), (18.4, 31.5), (13.6, 31.5)])
+        for ust, alt, en, koyu, acik in ((15, 28, 13, "#15803d", "#22a652"),
+                                         (9, 21, 10.4, "#1c9447", "#2fc062"),
+                                         (4, 14, 7.6, "#24a854", "#4bd67c")):
+            sekil(p, acik, [(16, ust), (16 - en, alt), (16, alt)])
+            sekil(p, koyu, [(16, ust), (16, alt), (16 + en, alt)])
+        if boy >= 20:                          # 16 pikselde süsler leke gibi durur
+            for x, y, renk in ((12.5, 18.2, "#ffd24d"), (20, 18.8, "#ff5a5a"),
+                               (8.6, 25.4, "#ff5a5a"), (15.6, 24.6, "#6fd0ff"),
+                               (22.8, 25.4, "#ffd24d")):
+                yuvarlak(p, renk, x, y, 1.75)
+        sekil(p, "#ffd24d", [(16 + math.sin(i * math.pi / 5) * (5 if i % 2 == 0 else 2.2),
+                              5 - math.cos(i * math.pi / 5) * (5 if i % 2 == 0 else 2.2))
+                             for i in range(10)])
+        p.end()
+        simge.addPixmap(pm)
+    return simge
+
+
+class CubukDugmesi(QWidget):
+    """Görev çubuğundaki ağaç. Hep küçültülmüş duran, içi boş bir penceredir.
+
+    Tıklayınca menü açılır, sağ tıkla "Pencereyi kapat" ağacı kapatır.
+    """
+
+    def __init__(self, menu, simge):
+        super().__init__()
+        self.menu = menu
+        self.setWindowTitle(AD)
+        self.setWindowIcon(simge)
+        self.setWindowFlags(Qt.Window | Qt.FramelessWindowHint | Qt.WindowSystemMenuHint
+                            | Qt.WindowMinimizeButtonHint)
+        self.setAttribute(Qt.WA_ShowWithoutActivating)
+        self.setWindowOpacity(0)
+        self.resize(1, 1)
+        self.acildi = False
+        menu.aboutToHide.connect(self.kucult)
+
+    def kucult(self):
+        if self.isVisible() and not self.isMinimized():
+            QTimer.singleShot(0, self.showMinimized)
+        self.acildi = False
+
+    def changeEvent(self, olay):
+        super().changeEvent(olay)
+        if olay.type() != QEvent.WindowStateChange or not self.isVisible():
+            return
+        if self.isMinimized():
+            if self.acildi:                    # menü açıkken yine tıkladı
+                self.menu.hide()
+        elif not self.acildi:
+            self.acildi = True
+            QTimer.singleShot(0, self.menuyu_ac)
+
+    def menuyu_ac(self):
+        self.menu.popup(QCursor.pos())
+        self.menu.activateWindow()
+
+    def closeEvent(self, olay):
+        olay.accept()
+        QApplication.quit()
+
+
 # --------------------------------------------------------------- Kar penceresi
 class Sus(QWidget):
     def __init__(self, demo=False):
@@ -2212,8 +2741,7 @@ class Sus(QWidget):
             self.setWindowTitle("Yılbaşı demo")
         else:
             # Şeffaf, tıklamaları alttaki ikonlara geçiren, en altta duran pencere
-            self.setWindowFlags(Qt.FramelessWindowHint | Qt.Tool
-                                | Qt.WindowStaysOnBottomHint
+            self.setWindowFlags(Qt.FramelessWindowHint | Qt.Tool | EN_ALTTA
                                 | Qt.WindowTransparentForInput
                                 | Qt.WindowDoesNotAcceptFocus)
             self.setAttribute(Qt.WA_TranslucentBackground)
@@ -2222,24 +2750,34 @@ class Sus(QWidget):
             self.setGeometry(QApplication.primaryScreen().availableGeometry())
 
         self.t = 0.0
-        self.taneler = [Tane(self.width(), self.height())
-                        for _ in range(KAR_SAYISI)]
+        self.taneler, self.seviye = [], "normal"
+        self.dokulen = []                      # taşınan ikondan düşen kar: x y vx vy r
+        self.ikon_yok = 0                      # üst üste kaç kez hiç ikon görülmedi
+        self.cop = (None, False)               # çöp kutusunun adı, boş mu
+        self.cizili = True
+        self.tutan, self.tutma_yeri = None, QPointF(-99, -99)    # sürüklenen ikon
         self.ikon_yuzey = {}
         self.sekiller = {}
         self.aranan = set()
         self.gunes = 0.0                       # 0: yok, 1: tam açık
         self.gunes_kalan = 0.0
+        self.dolu_sure = 0.0                   # yer kaç saniyedir dolu
         self.sayac_acik = True
         self.kutlanan = 0                      # en son kutlanan yıl
         self.parti = None                      # havai fişek penceresi
         self.gunes_sabit = False               # düğmeyle açıldı: kara basana dek
         self.damlalar = []
         self.zemin_kur()
+        self.kar_miktari("normal", hemen=True)
         self.agac = AgacPenceresi(self)
         self.ikonlari_yenile()
 
         self.fps = FPS
-        self.kare = QTimer(self, interval=1000 // FPS, timeout=self.ilerle)
+        self.gecen = QElapsedTimer()
+        self.gecen.start()
+        # Precise: Windows'un kaba zamanlayıcısı kareleri 31/47 ms diye zıplatıyor
+        self.kare = QTimer(self, interval=1000 // FPS, timerType=Qt.PreciseTimer,
+                           timeout=self.kare_at)
         self.kare.start()
         self.tara = QTimer(self, interval=8000, timeout=self.ikonlari_yenile)
         self.tara.start()
@@ -2251,6 +2789,9 @@ class Sus(QWidget):
         if not demo and sys.platform == "win32":
             self.guc = QTimer(self, interval=1000, timeout=self.guc_ayarla)
             self.guc.start()
+            self.masa = QTimer(self, interval=250, timeout=self.masaustune_bak)
+            self.masa.start()
+            self.el = QTimer(self, interval=50, timeout=self.ele_bak)
 
     def guc_ayarla(self):
         """Saniyede bir: çalışmalı mı, ne hızda? Masrafı yok denecek kadar az."""
@@ -2264,6 +2805,7 @@ class Sus(QWidget):
         if fps != self.fps and self.agac.tutulan is None:
             self.fps = fps
             self.kare.setInterval(1000 // fps)
+            geri_plana_al(True, fps != FPS)
         tasarruf = guc[3] == 1
 
         # İşlemci: Unity, derleme vb. çalışırken aradan çekil
@@ -2288,7 +2830,8 @@ class Sus(QWidget):
 
         self.bosta = bosta
         dur = (tasarruf or self.yogun or bosta or not self.gorunuyor_mu(u)) \
-            and not self.parti and self.agac.tutulan is None and not self.agac.surpriz
+            and not self.parti and self.agac.tutulan is None and not self.agac.surpriz \
+            and self.agac.sag_tus is None
         if dur and self.kare.isActive():
             self.kare.stop()
             self.tara.stop()
@@ -2298,13 +2841,69 @@ class Sus(QWidget):
             self.kare.start()
             self.tara.start()
 
+    # --- pencere sırası
+    def sirala(self):
+        """Ağacı ve karı masaüstünün hemen üstüne, programların altına koyar."""
+        if self.demo or not hasattr(self, "agac"):
+            return
+        if sys.platform != "win32":
+            self.lower()
+            return
+        if not hasattr(self, "sira"):
+            self.sira = Sira(user32())
+        # Üstten alta: ağaç, (süslerken) perde, kar
+        self.sira.duzelt([int(q.winId()) for q in (self.agac, self.agac.perde, self) if q])
+
+    def masaustune_bak(self):
+        """Saniyede dört kez: sıra bozuldu mu, ikonlarla mı oynanıyor?"""
+        self.sirala()
+        # Masaüstündeyken ikonlar sık taransın: taşınanın karı hemen düşsün
+        aralik = 1200 if self.sira.masaustu_onde() else 8000
+        if self.tara.interval() != aralik:
+            self.tara.setInterval(aralik)
+
+        if self.sira.masaustu_onde():
+            if not self.el.isActive():
+                self.el.start()
+        elif self.el.isActive():
+            self.el.stop()
+
+    def ele_bak(self):
+        """Masaüstü öndeyken: bir ikon tutuldu mu, bırakıldı mı?
+
+        Fareyi ya da klavyeyi dinlemez. Windows'a, masaüstü penceresinin o an
+        fareyi yakalayıp yakalamadığını sorar.
+        """
+        tutan = self.sira.yakalayan()
+        if tutan == self.tutan:
+            return
+        eski, self.tutan = self.tutan, tutan
+        self.sira.yaz(f"tutan: {eski} -> {tutan}", None, [])
+        if tutan and not eski:
+            self.tutma_yeri = QCursor.pos() - self.pos()
+        if tutan == "CLIPBRDWNDCLASS":         # sürükleme başladı: karı silkelensin
+            self.silkele(self.tutma_yeri)
+        elif not tutan:                        # bıraktı: yeni yerine hemen bak
+            for ms in (40, 350):
+                QTimer.singleShot(ms, self.ikonlari_yenile)
+
+    def silkele(self, yer):
+        """Verilen noktadaki ikonun karını döker."""
+        for anahtar, liste in self.ikon_yuzey.items():
+            sol, ust, kenar = anahtar[1:4]
+            if (sol - kenar * .5 <= yer.x() <= sol + kenar * 1.5
+                    and ust - 6 <= yer.y() <= ust + kenar * 1.9):      # yazısı da dahil
+                for yz in liste:
+                    self.dok(yz)
+                return
+
     def gorunuyor_mu(self, u):
         """Masaüstüne serpilmiş noktalara bakar: üstlerinde pencere var mı?"""
         from ctypes import wintypes as w
         u.WindowFromPoint.argtypes, u.WindowFromPoint.restype = [w.POINT], w.HWND
         u.GetAncestor.argtypes, u.GetAncestor.restype = [w.HWND, w.UINT], w.HWND
         u.GetClassNameW.argtypes = [w.HWND, w.LPWSTR, ctypes.c_int]
-        bizim = {int(self.winId()), int(self.agac.winId())}
+        bizim = {int(q.winId()) for q in (self, self.agac, self.agac.perde) if q}
         oran = QApplication.primaryScreen().devicePixelRatio()
         g, a = self.geometry(), self.agac.geometry()
 
@@ -2326,6 +2925,7 @@ class Sus(QWidget):
 
     # --- yeni yıl
     def saate_bak(self):
+        self.agac.sayac_yerini_ayarla()        # aralık geldi, ocak bitti, kapatıldı...
         an = simdi()
         yil, kalan = yila_kalan()
         if kalan <= 11 and self.kutlanan != yil:
@@ -2371,13 +2971,27 @@ class Sus(QWidget):
             if not getattr(self, "hata_yazildi", False):
                 print("İkonların yeri okunamadı:", hata)
                 self.hata_yazildi = True
-            return []
+            return None                        # okunamadı: eskisi gibi kalsın
         # Windows öğenin yerini verir, resim onun IKON_PAY kadar altında başlar
         return [(ad, x / oran - g.x(), y / oran - g.y() + IKON_PAY, kenar)
                 for ad, x, y, kenar in ikonlar]
 
     def ikonlari_yenile(self):
         kutular = self.ikon_kutulari()
+        if kutular is None:
+            return
+        # Gezgin meşgulken bir an boş liste dönebilir: ikincide inan
+        self.ikon_yok = 0 if kutular else self.ikon_yok + 1
+        if self.ikon_yok == 1 and self.ikon_yuzey:
+            return
+        cop = ("cop", True) if self.demo else self.cop
+        if sys.platform == "win32" and not self.demo:
+            try:
+                cop = cop_durumu()
+            except (OSError, AttributeError, ctypes.ArgumentError) as hata:
+                print("Çöp kutusuna bakılamadı:", hata)
+        if cop != self.cop:                    # doldu ya da boşaldı: simgesi değişti
+            self.cop, self.aranan = cop, set()
         adlar = {k[0] for k in kutular}
         if adlar - self.aranan:                # yeni ikon var: şekilleri öğren
             self.aranan |= adlar
@@ -2394,16 +3008,81 @@ class Sus(QWidget):
             if kenar < 12 or not (0 <= sol < self.width()
                                   and 0 <= ust < self.height()):
                 continue
-            anahtar = (ad, round(sol), round(ust), round(kenar))
+            bos_kutu = self.cop == (ad, True)
+            anahtar = (ad, round(sol), round(ust), round(kenar), bos_kutu)
             # Yeri değişmeyen ikon karını korur, taşınanınki dökülür
             yeni[anahtar] = self.ikon_yuzey.get(anahtar) or ikon_yuzeyleri(
-                sol, ust, kenar, self.sekiller.get(ad))
+                sol, ust, kenar, self.sekiller.get(ad), bos_kutu)
+        for anahtar, liste in self.ikon_yuzey.items():
+            if anahtar not in yeni:            # ikon gitti: karı havada kalmasın
+                for yz in liste:
+                    self.dok(yz)
         self.ikon_yuzey = yeni
-        if not self.demo:
-            self.lower()                       # kar hep ağacın arkasında kalsın
+        self.sirala()                          # kar hep ağacın arkasında kalsın
 
     def yuzeyler(self):
         return [y for liste in self.ikon_yuzey.values() for y in liste] + [self.zemin]
+
+    # --- kar miktarı ve dökülen kar
+    def kar_miktari(self, seviye, hemen=False):
+        self.seviye = seviye
+        n = KAR_SEVIYE[seviye]
+        del self.taneler[n:]
+        while len(self.taneler) < n:
+            k = Tane(self.width(), self.height())
+            if not hemen:                      # yeni taneler yukarıdan gelsin
+                k.y = -random.uniform(5, self.height())
+            k.bekle = hasattr(self, "agac") and self.gunesli()
+            self.taneler.append(k)
+        if not n:                              # karsız: ikonlardaki kar dökülür
+            for liste in self.ikon_yuzey.values():
+                for yz in liste:
+                    self.dok(yz)
+
+    def dok(self, yz):
+        """Yüzeydeki karı aşağı bırakır: iri topaklar hızlı düşer, tozu süzülür."""
+        yon = random.choice((-1, 1))           # bir yandan başlayıp kopsun
+        n = len(yz.h)
+        for i in range(0, n, 2):
+            if yz.h[i] <= .5:
+                continue
+            x, y = yz.sol + (i + .5) * yz.adim, yz.taban[i] - yz.h[i] / 2
+            bekle = (i if yon > 0 else n - i) / n * .10
+            self.dokulen.append([x, y, random.uniform(-10, 10), random.uniform(0, 30),
+                                 1.2 + yz.h[i] * .28, bekle])
+            for _ in range(random.randint(1, 2)):
+                self.dokulen.append([x, y, random.uniform(-34, 34), random.uniform(-20, 20),
+                                     random.uniform(.6, 1.2), bekle + random.uniform(0, .12)])
+        govde = getattr(yz, "govde", None)
+        if govde:                              # çöp kutusunun içindekiler
+            for _ in range(int(yz.doluluk * 26)):
+                y, sol, sag = random.choice(govde)
+                self.dokulen.append([random.uniform(sol, sag), y, random.uniform(-26, 26),
+                                     random.uniform(-40, 40), random.uniform(1.6, 3),
+                                     random.uniform(0, .12)])
+        yz.h = [0.0] * n
+        if govde:
+            yz.doluluk = 0.0
+
+    def dokuleni_ilerlet(self, dt, yuzeyler):
+        kalan = []
+        for d in self.dokulen:
+            if d[5] > 0:                       # henüz kopmadı
+                d[5] -= dt
+                kalan.append(d)
+                continue
+            d[3] += 900 * (1 - d[3] / (60 + 190 * d[4])) * dt    # havanın direnci
+            d[2] *= 1 - min(1, 1.5 * dt)
+            d[0] += d[2] * dt
+            d[1] += d[3] * dt
+            if d[1] >= self.zemin.taban[0] - self.zemin.h[self.zemin.sutun(d[0])]:
+                if self.seviye != "yok":
+                    self.zemin.ekle(d[0], d[4])
+            else:
+                kalan.append(d)
+        self.dokulen = kalan
+        if self.seviye == "yok" and max(self.zemin.h) > 0:
+            self.zemin.eri(dt / 2)             # karsız: yerdeki de erir
 
     def kari_temizle(self):
         self.ikon_yuzey = {}
@@ -2411,10 +3090,10 @@ class Sus(QWidget):
         self.ikonlari_yenile()
 
     def hizli_mod(self, acik):
-        """Ağaç sürüklenirken karı seyrelt, işlemciyi sürüklemeye bırak."""
+        """Ağaç sürüklenirken kar daha az çizilsin, işlemci sürüklemeye kalsın."""
         self.kare.setInterval(100 if acik else 1000 // self.fps)
         if sys.platform == "win32":
-            geri_plana_al(not acik)
+            geri_plana_al(not acik, not acik and self.fps != FPS)
 
     def basa_al(self, k):
         k.yenile(self.width())
@@ -2437,9 +3116,10 @@ class Sus(QWidget):
 
     def gunesi_ilerlet(self, dt, yuzeyler):
         z = self.zemin
-        if (GUNES_SURESI and not self.gunesli()
-                and sum(z.h) >= GUNES_ESIGI * sum(z.sinir)):
-            self.gunes_kalan = GUNES_SURESI
+        dolu = not self.gunesli() and sum(z.h) >= GUNES_ESIGI * sum(z.sinir)
+        self.dolu_sure = self.dolu_sure + dt if dolu else 0.0
+        if GUNES_SURESI and self.dolu_sure >= GUNES_BEKLE:
+            self.gunes_kalan, self.dolu_sure = GUNES_SURESI, 0.0
         if self.gunes_kalan > 0:
             self.gunes_kalan = max(0.0, self.gunes_kalan - dt)
             if not self.gunes_kalan:
@@ -2468,12 +3148,17 @@ class Sus(QWidget):
         for x, y, _ in self.damlalar:
             p.drawEllipse(QPointF(x, y), 1.5, 2.8)
 
-    def ilerle(self):
-        dt = 1 / self.fps
+    def kare_at(self):
+        # Gerçek geçen süre: kare gecikse de kar aynı hızda yağsın
+        self.ilerle(max(.001, min(.1, self.gecen.restart() / 1000)))
+
+    def ilerle(self, dt=None):
+        dt = dt or 1 / self.fps
         self.t += dt
         ruzgar = math.sin(self.t * .25) * 14
         yuzeyler = self.yuzeyler()
         self.gunesi_ilerlet(dt, yuzeyler)
+        self.dokuleni_ilerlet(dt, yuzeyler)
         for k in self.taneler:
             if k.bekle:
                 continue
@@ -2504,7 +3189,16 @@ class Sus(QWidget):
                 if k.y > self.height() + 10:
                     self.basa_al(k)
         self.agac.ilerle(dt)
-        self.update()
+        # Karsızken bütün ekranı boşuna yenileme
+        var = bool(self.taneler or self.dokulen or self.damlalar or self.gunes > .01
+                   or max(self.zemin.h) > 0)
+        if var or self.cizili:
+            self.update()
+        self.cizili = var
+
+    def mousePressEvent(self, _):
+        if self.demo and self.agac.duzenle:
+            self.agac.duzenle_degis()
 
     def paintEvent(self, _):
         p = QPainter(self)
@@ -2520,6 +3214,9 @@ class Sus(QWidget):
         for yz in self.yuzeyler():
             yz.ciz(p)
         p.setPen(Qt.NoPen)
+        p.setBrush(QColor(250, 252, 255, 250))
+        for x, y, _vx, _vy, yari, _bekle in self.dokulen:
+            p.drawEllipse(QPointF(x, y), yari, yari * .85)
         p.setOpacity(1 - self.gunes)           # güneşte havadaki kar solar
         a = self.agac.geometry()
         if not self.demo:
@@ -2559,8 +3256,11 @@ def bellegi_birak():
         k.SetProcessWorkingSetSize(k.GetCurrentProcess(), tam, tam)
 
 
-def geri_plana_al(acik=True):
-    """Windows'a "bu iş acil değil" de: önce diğer programlar çalışsın."""
+def geri_plana_al(acik=True, tutumlu=False):
+    """Windows'a "bu iş acil değil" de: önce diğer programlar çalışsın.
+
+    tutumlu: pildeyken yavaş ve az elektrik harcayan çekirdeklerde çalış.
+    """
     from ctypes import wintypes as w
     k = ctypes.WinDLL("kernel32")
     k.GetCurrentProcess.restype = w.HANDLE
@@ -2570,7 +3270,7 @@ def geri_plana_al(acik=True):
     try:                                       # verimlilik modu (EcoQoS)
         k.SetProcessInformation.argtypes = [w.HANDLE, ctypes.c_int,
                                             ctypes.c_void_p, w.DWORD]
-        k.SetProcessInformation(ben, 4, (w.ULONG * 3)(1, 1, int(acik)), 12)
+        k.SetProcessInformation(ben, 4, (w.ULONG * 3)(1, 1, int(tutumlu)), 12)
         # RAM daralırsa Windows önce bizden alsın (bellek önceliği: çok düşük)
         k.SetProcessInformation(ben, 0, (w.ULONG * 1)(1), 4)
     except AttributeError:
@@ -2697,6 +3397,23 @@ def kendini_dene():
             sus.agac.ilerle(.04)
         sus.agac.grab()
     Rehber().grab()
+    menu = QMenu()
+    dugme = CubukDugmesi(menu, kucuk_simge())
+    dugme.showMinimized()
+    app.processEvents()
+    dugme.hide()
+    if sys.platform == "win32":
+        sonuc["cop"] = cop_durumu()
+        sus.masaustune_bak()
+        sonuc["masa"] = bool(sus.sira.masa())
+        sus.ele_bak()
+        sonuc["sira"] = sus.sira.durum([int(sus.agac.winId()), int(sus.winId())])
+    sus.ikon_yuzey = {("x",): ikon_yuzeyleri(50, 50, 48, demo_sekilleri()["cop"], True)}
+    for seviye in KAR_SEVIYE:
+        sus.kar_miktari(seviye)
+        for _ in range(20):
+            sus.ilerle()
+        sus.grab()
     sus.agac.surpriz = sus.agac.agac.acilan = None
     sus.agac.agac.model_sec("klasik")
     sonuc["ram_once"], sonuc["ram_en_cok"] = bellek()
@@ -2739,6 +3456,10 @@ def main():
     if sys.platform == "win32":
         geri_plana_al()
 
+    if sys.platform == "win32" and not PAKET:
+        # Görev çubuğunda Python'un değil ağacın simgesi görünsün
+        ctypes.WinDLL("shell32").SetCurrentProcessExplicitAppUserModelID(
+            ctypes.c_wchar_p("SemaSert.NewYearsTree"))
     app = QApplication(sys.argv)
     QPixmapCache.setCacheLimit(512)            # varsayılan 10 MB, bize gerekmez
     app.setApplicationName(AD)
@@ -2771,7 +3492,7 @@ def main():
     sus.show()
     if not demo:
         sus.agac.show()
-        sus.lower()
+        sus.sirala()
         simge = sus.agac.agac.simge()
         menu = QMenu()
 
@@ -2827,18 +3548,50 @@ def main():
             if not sus.agac.rehber_goruldu and not prova:
                 rehber_ac()
 
+        def kar_sec(seviye):
+            sus.kar_miktari(seviye)
+            sus.agac.kaydet()
+
+        liste("kar", "k_", KAR_SEVIYE, lambda: sus.seviye, kar_sec)
         liste("model", "m_", MODELLER, lambda: sus.agac.agac.model, sus.agac.model_sec)
         liste("tema", "t_", (*TEMALAR, "benim"), lambda: sus.agac.tema, sus.agac.tema_sec)
         menu.addSeparator()
         isler.append(("rehber", rehber_ac))
         for anahtar, is_ in (*isler, ("cik", app.quit)):
+            if anahtar == "cik":
+                cubuk_eylem = QAction(yazi("cubuk"), menu)
+                cubuk_eylem.setCheckable(True)
+                menu.addAction(cubuk_eylem)
+                menu.addSeparator()
             eylem = QAction(yazi(anahtar), menu)
             eylem.triggered.connect(lambda _=False, f=is_: f())
             menu.addAction(eylem)
         sus.agac.menu = menu
-        tepsi = QSystemTrayIcon(simge, app)
+        kucuk = kucuk_simge()
+        cubuk = CubukDugmesi(menu, kucuk)
+
+        def cubuk_degis():
+            sus.agac.cubukta = not sus.agac.cubukta
+            sus.agac.kaydet()
+            QTimer.singleShot(150, cubuk_goster)       # menü önce kapansın
+
+        def cubuk_goster():
+            if sus.agac.cubukta:
+                cubuk.showMinimized()
+            else:
+                cubuk.hide()
+        cubuk_eylem.triggered.connect(cubuk_degis)
+        menu.aboutToShow.connect(lambda: cubuk_eylem.setChecked(sus.agac.cubukta))
+        cubuk_goster()
+        tepsi = QSystemTrayIcon(kucuk, app)
         tepsi.setToolTip(AD)
         tepsi.setContextMenu(menu)
+
+        def tepsi_tik(neden):                  # sol tık da menüyü açsın
+            if neden == QSystemTrayIcon.Trigger:
+                menu.popup(QCursor.pos())
+                menu.activateWindow()
+        tepsi.activated.connect(tepsi_tik)
         tepsi.show()
         QTimer.singleShot(800, ilk_acilis)
     sys.exit(app.exec())

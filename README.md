@@ -21,6 +21,7 @@ A slowly turning 3D tree for the Windows desktop, with snow that settles on the 
 - **Personalization.** Recolor a single ornament or an entire set, resize the tree, and place it anywhere on the main screen.
 - **Tree styles and color themes.** Choose from five trees, including a tree of lights, and five ready-made palettes.
 - **Gifts that open.** Click a box to find a small surprise and a New Year wish.
+- **As much snow as you like.** Choose heavy, normal or light snow, or none at all. An empty recycle bin fills up too.
 - **Snow or sunshine.** One click melts the snow, another brings it back.
 - **Considerate of your PC.** The animation pauses when the desktop is covered, when the processor is busy, after three idle minutes, and in battery saver mode. While paused, it hands most of its memory back to Windows.
 
@@ -43,12 +44,13 @@ Hover over the tree to reveal its controls.
 | --- | --- |
 | Resize | Scroll over the tree |
 | Move | Drag the tree |
-| Decorate | Select the pencil, choose a color, then click an ornament |
+| Turn by hand | Scroll sideways with two fingers, or drag with the right mouse button |
+| Decorate | Select the pencil, choose a color, then click an ornament. Click outside the tree to finish |
 | Recolor a whole set | Select the pencil, choose a type on the right, then a color on the left |
 | Switch between snow and sun | Select the sun or snowflake |
 | Open a gift | Click a box under the tree |
-| Change the tree style or color theme | Right-click the tree |
-| Close | Select the cross |
+| Change the tree style, color theme or amount of snow | Right-click the tree |
+| Close | Select the cross, or click the tree on the taskbar and choose **Close the tree** |
 
 A short guide appears the first time you open the app. To see it again, or to preview the fireworks, right-click the tree or the tray icon.
 

@@ -21,6 +21,7 @@ Windows masaüstünüz için kendi etrafında dönen 3D bir yılbaşı ağacı. 
 - **Kişiselleştirme:** Süsleri tek tek ya da topluca renklendirebilir, ağacın boyutunu ve ana ekrandaki yerini değiştirebilirsiniz.
 - **Ağaç modelleri ve renk temaları:** Işıktan ağaç dahil beş model ve beş hazır renk teması arasından seçebilirsiniz.
 - **Açılan hediyeler:** Bir kutuya tıkladığınızda küçük bir sürpriz ve yeni yıl dileği çıkar.
+- **Dilediğiniz kadar kar:** Yoğun, normal, az ya da karsız seçeneklerinden birini belirleyin. Boş çöp kutusunun içi de karla dolar.
 - **Kar ya da güneş:** Tek tıkla kar erir, bir tıkla yeniden yağar.
 - **Bilgisayarınızı yormaz:** Masaüstü pencerelerle kaplıyken, işlemci yoğunken, bilgisayar üç dakika kullanılmadığında ve pil tasarrufu açıkken animasyon duraklar. Durakladığında kullandığı belleğin çoğunu Windows'a geri verir.
 
@@ -43,12 +44,13 @@ Denetimleri görmek için farenizi ağacın üzerine getirin.
 | --- | --- |
 | Boyutlandırma | Ağacın üzerinde fare tekerleğini çevirin |
 | Taşıma | Ağacı sürükleyin |
-| Süsleme | Kalemi ve bir rengi seçin, ardından bir süse tıklayın |
+| Elle çevirme | İki parmakla yana kaydırın ya da farenin sağ tuşuyla sürükleyin |
+| Süsleme | Kalemi ve bir rengi seçin, ardından bir süse tıklayın. Bitirmek için ağacın dışına tıklayın |
 | Topluca renklendirme | Kalemi seçin, sağdan süs türünü, soldan rengi belirleyin |
 | Kar ve güneş arasında geçiş | Güneş ya da kar tanesi simgesini seçin |
 | Hediye açma | Ağacın altındaki bir kutuya tıklayın |
-| Model ya da renk teması değiştirme | Ağaca sağ tıklayın |
-| Kapatma | Çarpı simgesini seçin |
+| Model, renk teması ya da kar miktarı değiştirme | Ağaca sağ tıklayın |
+| Kapatma | Çarpı simgesini seçin ya da görev çubuğundaki ağaca tıklayıp **Ağacı kapat** deyin |
 
 Uygulamayı ilk açtığınızda kısa bir rehber görünür. Rehberi yeniden açmak ya da havai fişekleri önizlemek için ağaca veya bildirim alanındaki simgeye sağ tıklayın.
 
@@ -76,7 +78,6 @@ Boyut, hız, renk ve kar ayarları `new_years_tree.py` dosyasının başındadı
 ## Bilinen sınırlamalar
 
 - Ağaç ve kar yalnızca ana ekranda görünür.
-- Win+D kısayolu ağacı ve karı gizleyebilir. Bunun yerine pencereleri tek tek küçültebilirsiniz.
 
 ## Katkıda bulunma
 
