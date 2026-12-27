@@ -26,7 +26,14 @@ jobs:
           PYINSTALLER_COMPILE_BOOTLOADER: "1"
 
       - name: Test on Windows
-        run: python new_years_tree.py --selftest
+        shell: pwsh
+        run: |
+          python new_years_tree.py --selftest 2>&1 | Tee-Object selftest.log
+          if ($LASTEXITCODE) {
+            # Show the reason on the run page
+            "::error title=Self-test::" + ((Get-Content selftest.log -Tail 12) -join '%0A')
+            exit 1
+          }
 
       - name: Build exe
         run: pyinstaller --noconfirm --windowed --name NewYearsTree --icon assets/icon.ico --version-file assets/version_info.txt --noupx --add-data "assets/Marcellus.ttf;assets" new_years_tree.py

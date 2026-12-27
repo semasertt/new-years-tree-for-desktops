@@ -2852,7 +2852,9 @@ class Sus(QWidget):
         if not hasattr(self, "sira"):
             self.sira = Sira(user32())
         # Üstten alta: ağaç, (süslerken) perde, kar
-        self.sira.duzelt([int(q.winId()) for q in (self.agac, self.agac.perde, self) if q])
+        pencereler = [q for q in (self.agac, self.agac.perde, self) if q]
+        if all(q.isVisible() for q in pencereler):         # açılışta henüz değiller
+            self.sira.duzelt([int(q.winId()) for q in pencereler])
 
     def masaustune_bak(self):
         """Saniyede dört kez: sıra bozuldu mu, ikonlarla mı oynanıyor?"""
@@ -3432,6 +3434,8 @@ def kendini_dene():
 
 
 def main():
+    if sys.stdout:                             # her konsol Türkçe harf yazamıyor
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     if "--selftest" in sys.argv:
         kendini_dene()
         return
