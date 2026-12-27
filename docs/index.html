@@ -61,7 +61,7 @@ section{padding:clamp(76px,10vw,136px) 0}
 .bar svg{position:absolute;left:-11px;top:calc(50% - 11px);z-index:1}
 .view input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;touch-action:pan-y}
 .view:focus-within{outline:2px solid var(--gold);outline-offset:14px}
-.sky{padding:0;position:relative;min-height:min(92vh,56vw);display:flex;align-items:flex-end;background:linear-gradient(0deg,var(--night) 2%,rgba(6,11,24,.55) 26%,transparent 52%,transparent 86%,var(--night)),url(midnight-full.jpg) center 20%/cover}
+.sky{padding:0;position:relative;min-height:min(92vh,56vw);display:flex;align-items:flex-end;background:linear-gradient(0deg,var(--night) 2%,rgba(6,11,24,.55) 26%,transparent 52%,transparent 86%,var(--night)),url(midnight-full.jpg?v=2) center 20%/cover}
 .sky .wrap{padding:0 0 64px}.sky p{max-width:33em;margin-top:16px;color:#d7e0ee}
 .row{display:grid;grid-template-columns:1.45fr 1fr;gap:clamp(32px,6vw,88px);align-items:center}
 .row+.row{margin-top:clamp(72px,9vw,128px)}
@@ -78,7 +78,7 @@ section{padding:clamp(76px,10vw,136px) 0}
 .end{text-align:center}.end p{margin:18px auto 34px;max-width:32em;color:var(--mist)}
 footer{border-top:1px solid var(--line);padding:28px 0 44px;color:var(--mist);font-size:.9375rem}
 footer .wrap{display:flex;flex-wrap:wrap;gap:8px 28px}footer .wrap span:first-child{margin-right:auto}
-@media(max-width:860px){.stage,.intro,.row,.row.flip,.cols{grid-template-columns:1fr}.row.flip .pic{order:0}.hero{min-height:0}.stage{padding-top:22px}.tree{padding-bottom:34px}.cd{gap:18px}.num{font-size:1.6rem}.sky{min-height:660px;background:linear-gradient(0deg,var(--night) 24%,rgba(6,11,24,.5) 42%,transparent 60%,transparent 88%,var(--night)),url(midnight-full.jpg) 50.5% 0/auto 520px no-repeat}.screen{padding:5px;border-radius:11px}.wrap{width:calc(100% - 40px)}nav{gap:8px 20px;padding:14px 0}}
+@media(max-width:860px){.stage,.intro,.row,.row.flip,.cols{grid-template-columns:1fr}.row.flip .pic{order:0}.hero{min-height:0}.stage{padding-top:22px}.tree{padding-bottom:34px}.cd{gap:18px}.num{font-size:1.6rem}.sky{min-height:660px;background:linear-gradient(0deg,var(--night) 24%,rgba(6,11,24,.5) 42%,transparent 60%,transparent 88%,var(--night)),url(midnight-full.jpg?v=2) 50.5% 0/auto 520px no-repeat}.screen{padding:5px;border-radius:11px}.wrap{width:calc(100% - 40px)}nav{gap:8px 20px;padding:14px 0}}
 @media(max-width:480px){.brand{font-size:1.0625rem}.brand i{display:none}}
 </style>
 </head>
@@ -109,7 +109,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 28px}footer .wrap span:first-ch
 <section><div class="wrap">
   <div class="intro"><h2><span data-l="en">From snowfall to sunshine</span><span data-l="tr">Kardan güneşe</span></h2><p><span data-l="en">When enough snow has gathered, let the sun out and it melts within five seconds. Move the divider to see both.</span><span data-l="tr">Yeterince kar biriktiğinde güneşi açın, kar beş saniyede erisin. İki hâlini görmek için ortadaki çizgiyi kaydırın.</span></p></div>
   <div class="screen"><div class="view" id="view">
-    <img src="screenshot.jpg" alt="Desktop with snow on the icons"><img src="sun-full.jpg" alt="The same desktop in sunshine">
+    <img src="screenshot.jpg?v=2" alt="Desktop with snow on the icons"><img src="sun-full.jpg" alt="The same desktop in sunshine">
     <div class="bar"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 6 2.5 11l5 5M14.5 6l5 5-5 5"/></svg></div>
     <input type="range" min="0" max="100" step=".1" value="52" aria-label="Snow or sunshine">
   </div></div>
@@ -166,7 +166,7 @@ fetch('https://api.github.com/repos/semasertt/new-years-tree-for-desktops/releas
 const TW=475,TH=519,N=60,COLS=10,tree=$('#tree'),tc=tree.getContext('2d'),sheet=new Image();
 tree.width=TW*2;tree.height=TH*2;tc.imageSmoothingQuality='high';
 let ang=5,vel=0,drag=null,ready=false;
-sheet.onload=()=>{ready=true;drawTree()};sheet.src='tree.webp';
+sheet.onload=()=>{ready=true;drawTree()};sheet.src='tree-60.webp';
 function frame(i,a){i=((i%N)+N)%N;tc.globalAlpha=a;tc.drawImage(sheet,i%COLS*TW,(i/COLS|0)*TH+3,TW,TH-3,0,6,TW*2,TH*2-6)}
 function drawTree(){if(!ready)return;tc.clearRect(0,0,TW*2,TH*2);frame(Math.round(ang),1)}
 tree.onpointerdown=e=>{drag=e.clientX;tree.setPointerCapture(e.pointerId)};
