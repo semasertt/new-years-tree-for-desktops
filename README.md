@@ -1,66 +1,83 @@
 # New Year's Tree for Desktops
 
-A spinning 3D tree for your Windows desktop, with snow that piles up on your icons.
+**English** | [Türkçe](README.tr.md)
 
-![The tree on a desktop, with snow on the icons](docs/screenshot.jpg)
+[![Release](https://img.shields.io/github/v/release/semasertt/new-years-tree-for-desktops)](https://github.com/semasertt/new-years-tree-for-desktops/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/semasertt/new-years-tree-for-desktops/total)](https://github.com/semasertt/new-years-tree-for-desktops/releases)
+[![Build](https://github.com/semasertt/new-years-tree-for-desktops/actions/workflows/build.yml/badge.svg)](https://github.com/semasertt/new-years-tree-for-desktops/actions/workflows/build.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**[Download for Windows](https://github.com/semasertt/new-years-tree-for-desktops/releases/latest/download/NewYearsTree-Setup.exe)** · [Website](https://semasertt.github.io/new-years-tree-for-desktops/) · [Türkçe](#türkçe)
+A slowly turning 3D tree for the Windows desktop, with snow that settles on the outline of your icons and fireworks at midnight on New Year's Eve.
 
-## What it does
+![Windows desktop with the tree and snow-covered icons](docs/screenshot.jpg)
 
-- Counts down to the New Year and sets off fireworks at midnight, if your PC is on. It uses your computer's own clock, so it works offline.
-- Snow settles on the real outline of each icon and slides off when there is too much.
-- Hover over the tree for its buttons: **pencil** to decorate, **sun/snow** to switch the weather, **cross** to close.
-- With the pencil on, click an ornament to paint it, or pick a type on the right to recolor all of them. Drag empty space to turn the tree.
-- Scroll over the tree to resize it. With the pencil off, drag it anywhere on the main screen.
-- It pauses when windows cover the desktop, when the CPU is busy, after 3 idle minutes and in battery saver.
+**[Download for Windows](https://github.com/semasertt/new-years-tree-for-desktops/releases/latest/download/NewYearsTree-Setup.exe)** | **[Website](https://semasertt.github.io/new-years-tree-for-desktops/)**
 
-## Install
+## Features
 
-1. Download and open `NewYearsTree-Setup.exe`. It installs for your user only, without admin rights.
-2. Double-click the desktop shortcut to open the tree, and again to close it.
+- **3D tree** with lights, baubles, bows, gingerbread figures and gifts.
+- **Snow that fits your icons.** It follows the outline of each icon and slides off once it grows too deep.
+- **Countdown and fireworks.** The tree counts down to the New Year and marks midnight with a ten-second display.
+- **Personalization.** Recolor a single ornament or an entire set, resize the tree, and place it anywhere on the main screen.
+- **Snow or sunshine.** One click melts the snow, another brings it back.
+- **Considerate of your PC.** The animation pauses when the desktop is covered, when the processor is busy, after three idle minutes, and in battery saver mode.
 
-Remove it from **Settings > Apps**. Prefer no installer? Each [release](https://github.com/semasertt/new-years-tree-for-desktops/releases) also has a portable zip.
+## Installation
 
-**Windows may show "Windows protected your PC"** because the app has no paid code-signing certificate. Some antivirus programs are also wary of new, rarely downloaded apps.
+Requires 64-bit Windows 10 (version 1809 or later) or Windows 11.
 
-What the app does and does not do:
+1. Download and run [`NewYearsTree-Setup.exe`](https://github.com/semasertt/new-years-tree-for-desktops/releases/latest/download/NewYearsTree-Setup.exe). No administrator rights are required.
+2. Open the tree from the desktop shortcut. Using the shortcut again closes it.
 
-- It works offline, never connects to the internet and collects nothing. The two-line [privacy policy](https://semasertt.github.io/new-years-tree-for-desktops/privacy.html) says the same.
-- It needs no admin rights and does not start with Windows.
-- It finds your icons through the documented Windows shell interface (`IFolderView2`) and does not touch the memory of other programs.
-- It writes only its own settings, in `%APPDATA%\NewYearsTree`.
-- GitHub Actions builds every release from this code, and each release lists SHA-256 checksums.
+A portable zip is available on the [releases page](https://github.com/semasertt/new-years-tree-for-desktops/releases). To uninstall, go to **Settings > Apps**.
 
-## Run from source
+> The installer is not code-signed yet, so Windows may display a "Windows protected your PC" message. Each release lists SHA-256 checksums that you can use to verify your download.
+
+## Usage
+
+Hover over the tree to reveal its controls.
+
+| Action | How |
+| --- | --- |
+| Resize | Scroll over the tree |
+| Move | Drag the tree |
+| Decorate | Select the pencil, choose a color, then click an ornament |
+| Recolor a whole set | Select the pencil, choose a type on the right, then a color on the left |
+| Switch between snow and sun | Select the sun or snowflake |
+| Close | Select the cross |
+
+Right-click the tray icon for more options, including a preview of the fireworks.
+
+## Security and privacy
+
+- Works offline and collects no data. See the [privacy policy](https://semasertt.github.io/new-years-tree-for-desktops/privacy.html).
+- Requires no administrator rights and does not start with Windows.
+- Reads icon positions through the documented Windows shell interface `IFolderView2`, without accessing the memory of other programs.
+- Every release is built from this repository by GitHub Actions.
+
+## Running from source
 
 ```
 pip install -r requirements.txt
 python new_years_tree.py
 ```
 
-`--party` pretends it is 15 seconds to midnight, to try the fireworks. `--demo` opens a normal window with fake icons, and also works on macOS and Linux. Size, speed, colors and snow are settings at the top of `new_years_tree.py`.
+| Option | Purpose |
+| --- | --- |
+| `--party` | Starts 15 seconds before midnight to preview the fireworks |
+| `--demo` | Opens a regular window with sample icons, also on macOS and Linux |
 
-## Known limits
+Size, speed, colors and snowfall can be adjusted at the top of `new_years_tree.py`.
 
-- Snow and the tree stay on the main screen.
-- Win+D may hide them until you minimize windows normally.
+## Known limitations
 
-Found a bug? Open an issue with your Windows version, display scale and a screenshot.
+- The tree and snow appear on the main screen only.
+- Pressing Win+D may hide them. Minimize windows individually instead.
 
----
+## Contributing
 
-## Türkçe
-
-Windows masaüstün için dönen 3D yılbaşı ağacı. Kar, ikonlarının üstünde birikiyor.
-
-1. **[NewYearsTree-Setup.exe](https://github.com/semasertt/new-years-tree-for-desktops/releases/latest/download/NewYearsTree-Setup.exe)**'yi indir ve aç. Yönetici izni istemez.
-2. Masaüstündeki kısayola çift tıkla, açılır. Bir daha çift tıkla, kapanır.
-
-Ağacın üstüne gelince düğmeler çıkar: **kalem** süsleri boyar, **güneş/kar** havayı değiştirir, **çarpı** kapatır. Yeni yıla geri sayar, gece yarısı bilgisayarın açıksa havai fişek patlatır. Tekerlekle ağacı büyütüp küçültebilir, kalem kapalıyken sürükleyip taşıyabilirsin.
-
-Programın ücretli imza sertifikası olmadığı için Windows uyarı gösterebilir. İnternete bağlanmaz, bilgi toplamaz, başka programların belleğine dokunmaz.
+Bug reports and suggestions are welcome in [Issues](https://github.com/semasertt/new-years-tree-for-desktops/issues). Please include your Windows version, display scale and a screenshot.
 
 ## License
 
-[MIT](LICENSE). Bundled libraries: [THIRD_PARTY.md](THIRD_PARTY.md).
+Released under the [MIT License](LICENSE). See [THIRD_PARTY.md](THIRD_PARTY.md) for bundled libraries.

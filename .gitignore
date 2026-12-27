@@ -4,3 +4,4 @@ dist/
 *.spec
 .venv/
 selftest.json
+*.zip

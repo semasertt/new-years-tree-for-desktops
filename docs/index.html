@@ -4,127 +4,156 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>New Year's Tree for Desktops</title>
-<meta name="description" content="A spinning 3D tree for your Windows desktop, with snow that piles up on your icons. Free and open source.">
+<meta name="description" content="A slowly turning 3D tree for your Windows desktop, with snow that settles on your icons. Free and open source.">
 <meta property="og:title" content="New Year's Tree for Desktops">
-<meta property="og:description" content="A spinning 3D tree for your Windows desktop, with snow that piles up on your icons.">
+<meta property="og:description" content="A slowly turning 3D tree for your Windows desktop, with snow that settles on your icons.">
 <meta property="og:image" content="https://semasertt.github.io/new-years-tree-for-desktops/screenshot.jpg">
+<meta name="theme-color" content="#060b18">
 <link rel="icon" href="icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="preload" as="font" type="font/woff2" href="fonts/marcellus-latin-400-normal.woff2" crossorigin>
 <style>
-:root{--night:#060b18;--lake:#0d1930;--line:#24365a;--fur:#f4f7fb;--mist:#b4c3da;--cloth:#c1121f;--gold:#ffd166}
+@font-face{font-family:Marcellus;src:url(fonts/marcellus-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122}
+@font-face{font-family:Marcellus;src:url(fonts/marcellus-latin-ext-400-normal.woff2) format('woff2');font-weight:400;font-display:swap;unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+02BD-02C5,U+02C7-02CC,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+20AD-20C0}
+@font-face{font-family:Figtree;src:url(fonts/figtree-latin-wght-normal.woff2) format('woff2');font-weight:300 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122}
+@font-face{font-family:Figtree;src:url(fonts/figtree-latin-ext-wght-normal.woff2) format('woff2');font-weight:300 900;font-display:swap;unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+02BD-02C5,U+02C7-02CC,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+20AD-20C0}
+:root{--night:#060b18;--lake:#0b1529;--line:rgba(190,208,235,.16);--fur:#f3f6fb;--mist:#aebdd4;--gold:#f0cf8e;--cloth:#b3121f}
 *{box-sizing:border-box;margin:0}
-html{scroll-behavior:smooth}
-body{background:var(--night);color:var(--fur);font:400 1.0625rem/1.6 "Nunito Sans",system-ui,sans-serif}
-h1,h2,h3{font-family:"Baloo 2",system-ui,sans-serif;font-weight:700;line-height:1.05;text-wrap:balance}
-a{color:var(--gold)}
-:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:8px}
-.wrap{width:min(1160px,100% - 40px);margin-inline:auto}
-.hero{position:relative;min-height:min(100svh,860px);display:flex;flex-direction:column;overflow:hidden;
- background:linear-gradient(90deg,rgba(6,11,24,.62),rgba(6,11,24,.1) 60%),linear-gradient(0deg,var(--night),transparent 16%),url(night.jpg) center 60%/cover}
+body{background:var(--night);color:var(--fur);font:400 1.0625rem/1.65 Figtree,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.brand,.num{font-family:Marcellus,Georgia,serif;font-weight:400}
+h1,h2{line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(2.6rem,4.7vw,4.2rem);letter-spacing:-.012em}
+h2{font-size:clamp(2rem,3.7vw,3.1rem);letter-spacing:-.008em}
+h3{font-size:1.5rem;line-height:1.25}
+p{text-wrap:pretty}
+a{color:inherit;text-underline-offset:.28em;text-decoration-thickness:1px;text-decoration-color:rgba(240,207,142,.6)}
+a:hover{text-decoration-color:var(--gold)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-radius:4px}
+.wrap{width:min(1200px,100% - 48px);margin-inline:auto}
+[data-l]{display:none}html[lang=en] [data-l=en],html[lang=tr] [data-l=tr]{display:inline}
+.hero{position:relative;min-height:min(100svh,900px);display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(0deg,var(--night),transparent 22%),linear-gradient(90deg,rgba(6,11,24,.66),transparent 62%),url(night.jpg) center 62%/cover}
 #snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
-.top{display:flex;justify-content:flex-end;gap:10px;padding:18px 0;position:relative;z-index:4}
-.pill{font:700 .9375rem/1 "Nunito Sans",sans-serif;color:var(--fur);background:rgba(13,25,48,.85);border:1px solid var(--line);border-radius:99px;min-height:44px;padding:0 18px;cursor:pointer}
-.pill:hover{border-color:var(--gold)}
-.stage{flex:1;display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:24px;position:relative;z-index:2}
-h1{font-size:clamp(2.6rem,6vw,4.6rem);letter-spacing:-.015em}
-.lead{max-width:30em;margin:20px 0 34px;font-size:1.1875rem;color:#dce5f2}
-.get{display:inline-block;background:var(--cloth);color:#fff;text-decoration:none;font:700 1.25rem/1 "Baloo 2",sans-serif;padding:20px 32px 18px;border-radius:12px}
-.get:hover{background:#d91e2c}
-.count{font:700 1.375rem/1.2 "Baloo 2",sans-serif;color:var(--gold);margin:-14px 0 26px;font-variant-numeric:tabular-nums}
-.small{margin-top:14px;font-size:.9375rem;color:var(--mist)}
-.tree{align-self:end;justify-self:center;text-align:center;padding-bottom:36px}
-#tree{display:block;width:min(430px,82vw);aspect-ratio:367/401;cursor:grab;touch-action:pan-y}
-#tree:active{cursor:grabbing}
-section{padding:84px 0}
-h2{font-size:clamp(1.9rem,3.6vw,2.7rem);margin-bottom:34px}
-.feats{display:grid;grid-template-columns:1fr 1fr;gap:44px 32px}
-.feats img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:50% 0;border-radius:12px;display:block;margin-bottom:16px}
-h3{font-size:1.375rem;margin-bottom:6px}
-.feats p,.two p,.two li{color:var(--mist)}
-.lakebg{background:var(--lake)}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:56px}
-.two h2{margin-bottom:18px}
-ol{padding-left:1.3em}li{margin-bottom:10px;padding-left:4px}
-.two p+p{margin-top:12px}
-.two strong{color:var(--fur)}
-.wall{display:grid;grid-template-columns:1.5fr 1fr;gap:40px;align-items:center}
-.wall img{width:100%;border-radius:12px;display:block}
-.wall p{color:var(--mist);margin:0 0 18px}.wall h2{margin-bottom:12px}
-footer{padding:32px 0 48px;color:var(--mist);font-size:.9375rem}
-[data-l]{display:none}
-html[lang=en] [data-l=en],html[lang=tr] [data-l=tr]{display:inline}
-@media(max-width:820px){.stage,.feats,.two,.wall{grid-template-columns:1fr}.stage{padding-top:12px}.two{gap:44px}section{padding:60px 0}.hero{min-height:0}}
+nav{display:flex;align-items:center;gap:8px 28px;padding:26px 0;position:relative;z-index:4;font-size:.9688rem}
+.brand{font-size:1.1875rem;margin-right:auto;text-decoration:none}
+nav a:not(.brand),.quiet{color:var(--fur);text-decoration:none;background:none;border:0;font:500 .9688rem/1 Figtree,sans-serif;cursor:pointer;padding:14px 0;min-height:44px;display:inline-flex;align-items:center}
+nav a:not(.brand):hover,.quiet:hover{color:var(--gold)}
+.stage{flex:1;display:grid;grid-template-columns:1.12fr 1fr;align-items:center;gap:32px;position:relative;z-index:2}
+.lead{max-width:31em;margin:24px 0 36px;font-size:1.1875rem;color:#d7e0ee}
+.btn{display:inline-block;background:var(--cloth);color:#fff;text-decoration:none;font:600 1.0625rem/1 Figtree,sans-serif;padding:20px 30px;border-radius:8px;transition:background .2s}
+.btn:hover{background:#cf1a29}
+.under{margin-top:18px;font-size:.9375rem;color:var(--mist)}
+.tree{align-self:end;justify-self:center;padding-bottom:42px}
+#tree{display:block;width:min(475px,84vw);aspect-ratio:475/519;cursor:grab;touch-action:pan-y}#tree:active{cursor:grabbing}
+.treebar{display:flex;justify-content:center;gap:28px;align-items:center;font-size:.9375rem;color:var(--mist)}
+.treebar .quiet{border-bottom:1px solid rgba(240,207,142,.6);padding:0;min-height:32px}
+.cd{display:flex;gap:30px;margin:0 0 38px;padding:0}
+.cd[hidden]{display:none}
+.cd div{display:flex;align-items:baseline;gap:7px;color:var(--mist);font-size:.9375rem}
+.num{font-size:2rem;line-height:1;color:var(--gold);font-variant-numeric:tabular-nums}
+section{padding:clamp(76px,10vw,136px) 0}
+.intro{display:grid;grid-template-columns:1.15fr 1fr;gap:24px 64px;align-items:end;margin-bottom:48px}
+.intro p,.row p,.cols p,.cols li,.sky p{color:var(--mist)}
+.screen{position:relative;padding:9px;background:#10131b;border-radius:16px;box-shadow:0 0 0 1px rgba(255,255,255,.09),0 50px 110px -30px #000}
+.view{position:relative;aspect-ratio:16/9;border-radius:8px;overflow:hidden;--x:52%}
+.view img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.view img+img{clip-path:inset(0 0 0 var(--x))}
+.bar{position:absolute;inset:0 auto 0 var(--x);width:1px;background:rgba(255,255,255,.85);pointer-events:none}
+.bar::after{content:"";position:absolute;left:-23px;top:calc(50% - 23px);width:46px;height:46px;border-radius:50%;background:rgba(10,16,30,.72);border:1px solid rgba(255,255,255,.85);backdrop-filter:blur(6px)}
+.bar svg{position:absolute;left:-11px;top:calc(50% - 11px);z-index:1}
+.view input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.view:focus-within{outline:2px solid var(--gold);outline-offset:14px}
+.sky{padding:0;position:relative;min-height:min(92vh,56vw);display:flex;align-items:flex-end;background:linear-gradient(0deg,var(--night) 2%,rgba(6,11,24,.55) 26%,transparent 52%,transparent 86%,var(--night)),url(midnight-full.jpg) center 20%/cover}
+.sky .wrap{padding:0 0 64px}.sky p{max-width:33em;margin-top:16px;color:#d7e0ee}
+.row{display:grid;grid-template-columns:1.45fr 1fr;gap:clamp(32px,6vw,88px);align-items:center}
+.row+.row{margin-top:clamp(72px,9vw,128px)}
+.row.flip{grid-template-columns:1fr 1.45fr}.row.flip .pic{order:2}
+.row img{width:100%;display:block;border-radius:12px}.row p{margin-top:18px;max-width:27em}
+.lake{background:var(--lake)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:64px clamp(40px,7vw,104px)}
+.cols h2{margin-bottom:26px;font-size:clamp(1.8rem,2.8vw,2.4rem)}
+.cols li,.cols dl>div{border-top:1px solid var(--line);padding:18px 0}
+.cols ol{list-style:none;padding:0;counter-reset:n}
+.cols li{counter-increment:n;display:grid;grid-template-columns:34px 1fr}
+.cols li::before{content:counter(n);font:400 1.375rem/1.2 Marcellus,serif;color:var(--gold)}
+.cols strong,dt{color:var(--fur);font-weight:600}dd{margin:4px 0 0;color:var(--mist)}
+.end{text-align:center}.end p{margin:18px auto 34px;max-width:32em;color:var(--mist)}
+footer{border-top:1px solid var(--line);padding:28px 0 44px;color:var(--mist);font-size:.9375rem}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 28px}footer .wrap span:first-child{margin-right:auto}
+@media(max-width:860px){.stage,.intro,.row,.row.flip,.cols{grid-template-columns:1fr}.row.flip .pic{order:0}.hero{min-height:0}.stage{padding-top:22px}.tree{padding-bottom:34px}.cd{gap:18px}.num{font-size:1.6rem}.sky{min-height:660px;background:linear-gradient(0deg,var(--night) 24%,rgba(6,11,24,.5) 42%,transparent 60%,transparent 88%,var(--night)),url(midnight-full.jpg) 50.5% 0/auto 520px no-repeat}.screen{padding:5px;border-radius:11px}.wrap{width:calc(100% - 40px)}nav{gap:8px 20px;padding:14px 0}}
+@media(max-width:480px){.brand{font-size:1.0625rem}.brand i{display:none}}
 </style>
 </head>
 <body>
 <header class="hero" id="hero">
   <canvas id="snow" aria-hidden="true"></canvas>
-  <div class="wrap top">
-    <button class="pill" id="sky" type="button"></button>
-    <button class="pill" id="lang" type="button"></button>
-  </div>
+  <nav class="wrap">
+    <a class="brand" href="./">New Year's Tree<i style="font-style:normal"> for Desktops</i></a>
+    <a href="https://github.com/semasertt/new-years-tree-for-desktops">GitHub</a>
+    <button class="quiet" id="lang" type="button"></button>
+  </nav>
   <div class="wrap stage">
     <div>
-      <h1><span data-l="en">A New Year's tree for your desktop</span><span data-l="tr">Masaüstün için yılbaşı ağacı</span></h1>
-      <p class="lead"><span data-l="en">It spins, it lights up, and the snow piles up on your icons. Free, for Windows 10 and 11.</span><span data-l="tr">Dönüyor, ışıkları yanıyor, kar da ikonlarının üstünde birikiyor. Ücretsiz, Windows 10 ve 11 için.</span></p>
-      <p class="count" id="cd" hidden></p>
-      <a class="get" data-snow href="https://github.com/semasertt/new-years-tree-for-desktops/releases/latest/download/NewYearsTree-Setup.exe"><span data-l="en">Download for Windows</span><span data-l="tr">Windows için indir</span></a>
-      <p class="small"><a href="https://github.com/semasertt/new-years-tree-for-desktops"><span data-l="en">Source code on GitHub</span><span data-l="tr">Kaynak kodu GitHub'da</span></a><span id="count"></span></p>
+      <h1><span data-l="en">A New Year's tree for your desktop</span><span data-l="tr">Masaüstünüz için yılbaşı ağacı</span></h1>
+      <p class="lead"><span data-l="en">A slowly turning 3D tree, soft lights, and snow that settles on the outline of your icons.</span><span data-l="tr">Ağır ağır dönen 3D bir ağaç, yumuşak ışıklar ve ikonlarınızın hatlarına yerleşen kar.</span></p>
+      <div class="cd" id="cd" role="timer" hidden></div>
+      <a class="btn" data-snow href="https://github.com/semasertt/new-years-tree-for-desktops/releases/latest/download/NewYearsTree-Setup.exe"><span data-l="en">Download for Windows</span><span data-l="tr">Windows için indir</span></a>
+      <p class="under"><span data-l="en">Free and open source, for Windows 10 and 11</span><span data-l="tr">Windows 10 ve 11 için ücretsiz ve açık kaynaklı</span></p>
     </div>
     <div class="tree">
-      <canvas id="tree" role="img" aria-label="3D tree with gingerbread men, bows and gifts"></canvas>
-      <p class="small"><span data-l="en">Drag to spin it</span><span data-l="tr">Çevirmek için sürükle</span></p>
+      <canvas id="tree" role="img" aria-label="3D tree with gingerbread figures, bows and gifts"></canvas>
+      <div class="treebar"><span><span data-l="en">Drag to turn the tree</span><span data-l="tr">Çevirmek için sürükleyin</span></span><button class="quiet" id="sky" type="button"></button></div>
     </div>
   </div>
 </header>
 
 <main>
 <section><div class="wrap">
-  <h2><span data-l="en">Make it yours</span><span data-l="tr">Kendine göre süsle</span></h2>
-  <div class="feats">
-    <div><img src="midnight.jpg" alt="" loading="lazy"><h3><span data-l="en">Fireworks at midnight</span><span data-l="tr">Gece yarısı havai fişek</span></h3><p><span data-l="en">The tree counts down to the New Year. If your PC is on when the clock hits zero, the sky goes off.</span><span data-l="tr">Ağaç yeni yıla geri sayıyor. Saat sıfırı vurduğunda bilgisayarın açıksa gökyüzü patlıyor.</span></p></div>
-    <div><img src="snow.jpg" alt="" loading="lazy"><h3><span data-l="en">Snow follows your icons</span><span data-l="tr">Kar ikonun şeklini alıyor</span></h3><p><span data-l="en">It settles on the shape of each icon, then slides off the edge once there is too much.</span><span data-l="tr">Her ikonun kendi hattına oturuyor, fazla gelince kenarından dökülüyor.</span></p></div>
-    <div><img src="edit.jpg" alt="" loading="lazy"><h3><span data-l="en">Recolor every ornament</span><span data-l="tr">Süsleri boya</span></h3><p><span data-l="en">Press the pencil. Paint one ornament, or every bow at once. Make the tree bigger, smaller, or drag it anywhere.</span><span data-l="tr">Kaleme bas. İster tek süsü, ister bütün kurdeleleri birden boya. Ağacı büyüt, küçült, istediğin yere sürükle.</span></p></div>
-    <div><img src="sun.jpg" alt="" loading="lazy"><h3><span data-l="en">Bring out the sun</span><span data-l="tr">Güneşi çıkar</span></h3><p><span data-l="en">One click melts the snow in five seconds. Another click and it snows again.</span><span data-l="tr">Bir tıkla kar beş saniyede eriyor. Bir tık daha, yine yağıyor.</span></p></div>
-  </div>
+  <div class="intro"><h2><span data-l="en">From snowfall to sunshine</span><span data-l="tr">Kardan güneşe</span></h2><p><span data-l="en">When enough snow has gathered, let the sun out and it melts within five seconds. Move the divider to see both.</span><span data-l="tr">Yeterince kar biriktiğinde güneşi açın, kar beş saniyede erisin. İki hâlini görmek için ortadaki çizgiyi kaydırın.</span></p></div>
+  <div class="screen"><div class="view" id="view">
+    <img src="screenshot.jpg" alt="Desktop with snow on the icons"><img src="sun-full.jpg" alt="The same desktop in sunshine">
+    <div class="bar"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 6 2.5 11l5 5M14.5 6l5 5-5 5"/></svg></div>
+    <input type="range" min="0" max="100" step=".1" value="52" aria-label="Snow or sunshine">
+  </div></div>
 </div></section>
 
-<section class="lakebg"><div class="wrap two">
+<section class="sky"><div class="wrap"><h2><span data-l="en">Midnight, on your screen</span><span data-l="tr">Gece yarısı, ekranınızda</span></h2><p><span data-l="en">A countdown runs beneath the tree. As the New Year arrives, a ten-second firework display begins.</span><span data-l="tr">Ağacın altında yeni yıla geri sayım yer alır. Yeni yıl geldiğinde on saniyelik bir havai fişek gösterisi başlar.</span></p></div></section>
+
+<section><div class="wrap">
+  <div class="row"><div class="pic"><img src="icons.jpg" alt="Icons covered with snow" loading="lazy"></div><div><h2><span data-l="en">Snow that knows your icons</span><span data-l="tr">İkonlarınızı tanıyan kar</span></h2><p><span data-l="en">Snow follows the outline of every icon, gathers in its hollows and slides off once it grows too deep.</span><span data-l="tr">Kar her ikonun hattını izler, girintilerinde birikir ve fazlası kenarlardan dökülür.</span></p></div></div>
+  <div class="row flip"><div class="pic"><img src="decorate.jpg" alt="The tree in decorating mode" loading="lazy"></div><div><h2><span data-l="en">Decorated by you</span><span data-l="tr">Süslemesi size ait</span></h2><p><span data-l="en">Recolor a single ornament or an entire set. Resize the tree with the mouse wheel and place it wherever you like.</span><span data-l="tr">Süsleri tek tek ya da topluca renklendirin. Ağacı fare tekerleğiyle boyutlandırın, dilediğiniz yere yerleştirin.</span></p></div></div>
+</div></section>
+
+<section class="lake"><div class="wrap cols">
   <div>
-    <h2><span data-l="en">Install</span><span data-l="tr">Kurulum</span></h2>
+    <h2><span data-l="en">Installation</span><span data-l="tr">Kurulum</span></h2>
     <ol>
-      <li><span data-l="en">Download and open <strong>NewYearsTree-Setup.exe</strong>. No admin password needed.</span><span data-l="tr"><strong>NewYearsTree-Setup.exe</strong>'yi indir ve aç. Yönetici şifresi istemez.</span></li>
-      <li><span data-l="en">Double-click the desktop shortcut to open the tree. Double-click again to close it.</span><span data-l="tr">Masaüstündeki kısayola çift tıkla, ağaç açılsın. Bir daha çift tıkla, kapansın.</span></li>
-      <li><span data-l="en">Scroll over the tree to resize it, drag it to move it.</span><span data-l="tr">Ağacın üstünde tekerleği çevirip boyutunu ayarla, sürükleyip taşı.</span></li>
+      <li><span><span data-l="en">Download <strong>NewYearsTree-Setup.exe</strong> and run it.</span><span data-l="tr"><strong>NewYearsTree-Setup.exe</strong> dosyasını indirip çalıştırın.</span></span></li>
+      <li><span><span data-l="en">Open the tree from the desktop shortcut. Using the shortcut again closes it.</span><span data-l="tr">Ağacı masaüstü kısayoluyla açın. Kısayolu yeniden kullandığınızda ağaç kapanır.</span></span></li>
+      <li><span><span data-l="en">To uninstall, go to <strong>Settings &gt; Apps</strong>.</span><span data-l="tr">Kaldırmak için <strong>Ayarlar &gt; Uygulamalar</strong> bölümünü kullanın.</span></span></li>
     </ol>
-    <p><span data-l="en">To remove it, use <strong>Settings &gt; Apps</strong> like any other app.</span><span data-l="tr">Kaldırmak için <strong>Ayarlar &gt; Uygulamalar</strong>'ı kullan.</span></p>
   </div>
   <div>
-    <h2><span data-l="en">Windows may warn you</span><span data-l="tr">Windows uyarı verebilir</span></h2>
-    <p><span data-l="en">This is a student project without a paid code-signing certificate, so Windows may say <strong>"Windows protected your PC"</strong>. Some antivirus programs are also wary of new, rarely downloaded apps.</span><span data-l="tr">Bu bir öğrenci projesi ve ücretli imza sertifikası yok, o yüzden <strong>"Windows bilgisayarınızı korudu"</strong> ekranı çıkabilir. Bazı antivirüsler de yeni ve az indirilen programlara temkinli yaklaşır.</span></p>
-    <p><span data-l="en">It never goes online and collects nothing. You can read all of the code, or build it yourself.</span><span data-l="tr">İnternete bağlanmaz, hiçbir bilgi toplamaz. Kodun tamamını okuyabilir ya da kendin derleyebilirsin.</span></p>
-    <p><span data-l="en">It pauses when windows cover the desktop, when your PC is busy and in battery saver.</span><span data-l="tr">Masaüstü pencerelerle kapalıyken, bilgisayar yoğunken ve pil tasarrufunda kendini durdurur.</span></p>
+    <h2><span data-l="en">Security and privacy</span><span data-l="tr">Güvenlik ve gizlilik</span></h2>
+    <dl>
+      <div><dt><span data-l="en">Works offline</span><span data-l="tr">Çevrimdışı çalışır</span></dt><dd><span data-l="en">No data is collected, and no administrator rights are required.</span><span data-l="tr">Veri toplamaz, yönetici izni istemez.</span></dd></div>
+      <div><dt><span data-l="en">Light on your PC</span><span data-l="tr">Bilgisayarınızı yormaz</span></dt><dd><span data-l="en">The animation pauses when the desktop is covered, the processor is busy or battery saver is on.</span><span data-l="tr">Masaüstü kaplıyken, işlemci yoğunken ve pil tasarrufu açıkken animasyon duraklar.</span></dd></div>
+      <div><dt><span data-l="en">Not code-signed yet</span><span data-l="tr">Henüz dijital imzası yok</span></dt><dd><span data-l="en">Windows may display a “Windows protected your PC” message. You can verify your download with the SHA-256 checksum published with each release.</span><span data-l="tr">Windows, “Windows bilgisayarınızı korudu” uyarısını gösterebilir. İndirdiğiniz dosyayı her sürümle yayımlanan SHA-256 değeriyle doğrulayabilirsiniz.</span></dd></div>
+    </dl>
   </div>
 </div></section>
 
-<section><div class="wrap wall">
-  <img src="screenshot.jpg" alt="" loading="lazy">
-  <div><h2><span data-l="en">Take the wallpaper too</span><span data-l="tr">Arka planı da al</span></h2>
-  <p><span data-l="en">The night lake behind the tree, in 4K.</span><span data-l="tr">Ağacın arkasındaki gece gölü, 4K.</span></p>
-  <a href="wallpaper-4k.jpg" download><span data-l="en">Download the wallpaper</span><span data-l="tr">Arka planı indir</span></a></div>
-</div></section>
+<section class="end"><div class="wrap"><h2><span data-l="en">Ready before midnight</span><span data-l="tr">Gece yarısından önce hazır</span></h2><p><span data-l="en">Installation takes a moment, and the tree is on your desktop right away.</span><span data-l="tr">Kurulumu kısa sürer, ağaç hemen masaüstünüzdeki yerini alır.</span></p>
+  <a class="btn" href="https://github.com/semasertt/new-years-tree-for-desktops/releases/latest/download/NewYearsTree-Setup.exe"><span data-l="en">Download for Windows</span><span data-l="tr">Windows için indir</span></a>
+  <p class="under" id="count" style="margin:18px auto 0"></p></div></section>
 </main>
-<footer><div class="wrap"><span data-l="en">Made by</span><span data-l="tr">Yapan:</span> <a href="https://github.com/semasertt">Sema Sert</a>. <span data-l="en">MIT license.</span><span data-l="tr">MIT lisansı.</span> <a href="privacy.html"><span data-l="en">Privacy</span><span data-l="tr">Gizlilik</span></a></div></footer>
+<footer><div class="wrap"><span><span data-l="en">Designed and developed by</span><span data-l="tr">Tasarım ve geliştirme:</span> <a href="https://github.com/semasertt">Sema Sert</a></span><a href="https://github.com/semasertt/new-years-tree-for-desktops"><span data-l="en">Source code</span><span data-l="tr">Kaynak kodu</span></a><a href="privacy.html"><span data-l="en">Privacy</span><span data-l="tr">Gizlilik</span></a><a href="https://github.com/semasertt/new-years-tree-for-desktops/blob/main/LICENSE"><span data-l="en">MIT License</span><span data-l="tr">MIT lisansı</span></a></div></footer>
 
 <script>
 const $=q=>document.querySelector(q),html=document.documentElement,calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let sunny=false,total=0;
-function labels(){const tr=html.lang==='tr';$('#lang').textContent=tr?'English':'Türkçe';$('#count').textContent=total?` · ${total.toLocaleString(html.lang)} ${tr?'indirme':'downloads'}`:'';$('#sky').textContent=sunny?(tr?'Kar yağsın':'Let it snow'):(tr?'Güneş açsın':'Bring out the sun')}
+function labels(){const tr=html.lang==='tr';$('#lang').textContent=tr?'English':'Türkçe';$('#lang').lang=tr?'en':'tr';$('#count').textContent=total?`${total.toLocaleString(html.lang)} ${tr?'indirme':total>1?'downloads':'download'}`:'';$('#sky').textContent=sunny?(tr?'Karı geri getir':'Bring back the snow'):(tr?'Güneşi aç':'Let the sun out')}
 function countdown(){const n=new Date,y=n.getFullYear()+1,el=$('#cd');el.hidden=n.getMonth()!==11;if(el.hidden)return;
- let s=Math.ceil((new Date(y,0,1)-n)/1000);const d=s/86400|0;s%=86400;const p=v=>String(v|0).padStart(2,'0'),c=`${p(s/3600)}:${p(s%3600/60)}:${p(s%60)}`;
- el.textContent=html.lang==='tr'?`${y} için ${d?d+' gün ':''}${c}`:`${d?d+(d>1?' days ':' day '):''}${c} to ${y}`}
+ const s=Math.ceil((new Date(y,0,1)-n)/1000),tr=html.lang==='tr',v=[s/86400|0,s%86400/3600|0,s%3600/60|0,s%60],u=tr?['gün','saat','dakika','saniye']:['days','hours','min','sec'];
+ el.innerHTML=v.map((x,i)=>`<div><span class="num">${String(x).padStart(i?2:1,'0')}</span>${u[i]}</div>`).join('')}
 setInterval(countdown,1000);
 let saved;try{saved=localStorage.getItem('lang')}catch{}
 html.lang=saved||((navigator.language||'').startsWith('tr')?'tr':'en');
@@ -133,15 +162,15 @@ $('#sky').onclick=()=>{sunny=!sunny;labels()};labels();countdown();
 // Download count, straight from GitHub. Hidden until there is one.
 fetch('https://api.github.com/repos/semasertt/new-years-tree-for-desktops/releases?per_page=100').then(r=>r.ok?r.json():[]).then(l=>{total=l.flatMap(r=>r.assets).reduce((n,a)=>n+a.download_count,0);labels()}).catch(()=>{});
 
-// Tree: 72 frames rendered by the app itself
-const TW=367,TH=401,N=72,COLS=12,tree=$('#tree'),tc=tree.getContext('2d'),sheet=new Image();
-tree.width=TW*2;tree.height=TH*2;
+// Tree: 60 frames rendered by the app itself
+const TW=475,TH=519,N=60,COLS=10,tree=$('#tree'),tc=tree.getContext('2d'),sheet=new Image();
+tree.width=TW*2;tree.height=TH*2;tc.imageSmoothingQuality='high';
 let ang=5,vel=0,drag=null,ready=false;
 sheet.onload=()=>{ready=true;drawTree()};sheet.src='tree.webp';
 function frame(i,a){i=((i%N)+N)%N;tc.globalAlpha=a;tc.drawImage(sheet,i%COLS*TW,(i/COLS|0)*TH+3,TW,TH-3,0,6,TW*2,TH*2-6)}
 function drawTree(){if(!ready)return;tc.clearRect(0,0,TW*2,TH*2);frame(Math.round(ang),1)}
 tree.onpointerdown=e=>{drag=e.clientX;tree.setPointerCapture(e.pointerId)};
-tree.onpointermove=e=>{if(drag===null)return;const d=(e.clientX-drag)*.13;drag=e.clientX;ang+=d;vel=d;drawTree()};
+tree.onpointermove=e=>{if(drag===null)return;const d=(e.clientX-drag)*.11;drag=e.clientX;ang+=d;vel=d;drawTree()};
 tree.onpointerup=tree.onpointercancel=()=>drag=null;
 
 // Snow that lands on the download button and the bottom edge
@@ -160,12 +189,16 @@ function step(dt){t+=dt;sunA+=((sunny?1:0)-sunA)*Math.min(1,dt*1.6);
     f.x+=(i>p.h.length/2?1:-1)*50*dt;f.y=top}}
   if(f.y>H+9)born(f)}
  if(sunny)for(const p of piles)p.h=p.h.map((v,i)=>Math.max(0,v-p.cap[i]*sunA*dt/4))}
+function glow(cx,cy,r,a,stops){const g=x.createRadialGradient(cx,cy,0,cx,cy,r);for(const[p,c,o]of stops)g.addColorStop(p,`rgba(${c},${o*a})`);x.fillStyle=g;x.fillRect(cx-r,cy-r,2*r,2*r)}
+function sun(cx,cy,r,a){glow(cx,cy,r*12,a,[[0,'255,207,122',.36],[.18,'255,185,94',.18],[.45,'255,157,74',.06],[1,'255,138,60',0]]);
+ glow(cx,cy,r*2.5,a,[[0,'255,240,201',.9],[.36,'255,221,148',.6],[.62,'255,191,98',.2],[1,'255,174,78',0]]);
+ glow(cx,cy,r*1.12,a,[[0,'255,253,245',1],[.62,'255,244,211',1],[.86,'255,230,166',.95],[1,'255,210,122',0]])}
 function paint(){x.clearRect(0,0,W,H);
- if(sunA>.01){const cx=W*.5,cy=-60+150*sunA,g=x.createRadialGradient(cx,cy,10,cx,cy,230);g.addColorStop(0,`rgba(255,214,110,${.6*sunA})`);g.addColorStop(1,'rgba(255,190,70,0)');x.fillStyle=g;x.fillRect(cx-230,cy-230,460,460);
-  x.save();x.translate(cx,cy);x.rotate(t*.2);x.fillStyle='#ffcf3f';for(let i=0;i<12;i++){x.rotate(Math.PI/6);x.beginPath();x.moveTo(-5,-40);x.lineTo(5,-40);x.lineTo(0,i%2?-60:-54);x.fill()}x.beginPath();x.arc(0,0,34,0,7);x.fill();x.restore()}
+ if(sunA>.01)sun(W*.56,-70+180*sunA,W<700?22:32,sunA);
  x.fillStyle='#f8fbff';x.globalAlpha=(1-sunA)*.85;for(const f of flakes){x.beginPath();x.arc(f.x,f.y,f.r,0,7);x.fill()}x.globalAlpha=1;
  for(const p of piles){if(Math.max(...p.h)<.4)continue;x.beginPath();x.moveTo(p.l,p.y+1);p.h.forEach((v,i)=>x.lineTo(p.l+(i+.5)*STEP,p.y-v));x.lineTo(p.l+p.h.length*STEP,p.y+1);if(p.r)for(let i=p.h.length-1;i>=0;i--)x.lineTo(p.l+(i+.5)*STEP,p.y+1+p.h[i]*(.3+.2*Math.sin(i*.9)));x.fill()}}
-function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(scrollY<H){step(dt);paint();if(drag===null){vel*=.94;ang+=vel+dt*N/11;drawTree()}}requestAnimationFrame(loop)}
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(scrollY<H){step(dt);paint();if(drag===null){vel*=.94;ang+=vel+dt*N/12;drawTree()}}requestAnimationFrame(loop)}
+$('#view input').oninput=e=>$('#view').style.setProperty('--x',e.target.value+'%');
 layout();addEventListener('resize',layout);document.fonts&&document.fonts.ready.then(layout);
 if(calm){for(let i=0;i<3000;i++)step(.033);paint();$('#sky').onclick=()=>{sunny=!sunny;labels();for(let i=0;i<(sunny?300:3000);i++)step(.033);paint()}}else requestAnimationFrame(loop);
 </script>

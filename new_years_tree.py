@@ -22,7 +22,7 @@ from pathlib import Path
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # daha az bellek
 import numpy as np  # noqa: E402
 from PySide6.QtCore import QElapsedTimer, QLocale, QPointF, QRectF, QSharedMemory, Qt, QThread, QTimer
-from PySide6.QtGui import (QAction, QColor, QFont, QFontMetricsF, QIcon, QImage, QLinearGradient,
+from PySide6.QtGui import (QAction, QColor, QFont, QFontDatabase, QFontMetricsF, QIcon, QImage, QLinearGradient,
                            QPainter, QPainterPath, QPen,
                            QPixmap, QPolygonF, QRadialGradient)
 from PySide6.QtWidgets import (QApplication, QMenu, QMessageBox,
@@ -952,6 +952,45 @@ def demo_sekilleri():
     return sonuc
 
 
+def gunes_diski(p, x, y, r, guc, t=0.0):
+    """Yumuşak kenarlı, ışığı çevresine yayılan güneş."""
+    def hale(yaricap, *duraklar):
+        g = QRadialGradient(x, y, yaricap)
+        for yer, renk, alfa in duraklar:
+            c = QColor(renk)
+            c.setAlphaF(alfa * guc)
+            g.setColorAt(yer, c)
+        p.setBrush(g)
+        p.drawEllipse(QPointF(x, y), yaricap, yaricap)
+
+    p.save()
+    p.setPen(Qt.NoPen)
+    hale(r * 11, (0, "#ffcf7a", .34), (.18, "#ffb95e", .17), (.45, "#ff9d4a", .055),
+         (1, "#ff8a3c", 0))
+    p.save()                                   # ince, uzun, zor seçilen huzmeler
+    p.translate(x, y)
+    p.rotate(t * 1.6)
+    for i in range(18):
+        boy = r * (4.6 + 2.2 * math.sin(i * 2.4 + t * .35))
+        iz = QLinearGradient(0, -r * .8, 0, -boy)
+        ic, dis = QColor("#ffe3ac"), QColor("#ffd48a")
+        ic.setAlphaF((.055 + .03 * math.sin(i * 1.7 + t * .6)) * guc)
+        dis.setAlphaF(0)
+        iz.setColorAt(0, ic)
+        iz.setColorAt(1, dis)
+        p.setBrush(iz)
+        en = r * (.05 + .05 * (i % 3))
+        p.drawPolygon(QPolygonF([QPointF(-en, -r * .8), QPointF(en, -r * .8),
+                                 QPointF(en * 2.4, -boy), QPointF(-en * 2.4, -boy)]))
+        p.rotate(20)
+    p.restore()
+    hale(r * 2.5, (0, "#fff0c9", .9), (.36, "#ffdd94", .6), (.62, "#ffbf62", .2),
+         (1, "#ffae4e", 0))
+    hale(r * 1.12, (0, "#fffdf5", 1), (.62, "#fff4d3", 1), (.86, "#ffe6a6", .95),
+         (1, "#ffd27a", 0))
+    p.restore()
+
+
 def isik(p, x, y, renk, guc, r, ampul=True):
     hale = QRadialGradient(x, y, r)
     ic, dis = QColor(renk), QColor(renk)
@@ -970,6 +1009,16 @@ def isik(p, x, y, renk, guc, r, ampul=True):
         p.drawEllipse(QPointF(x, y), r * .3, r * .3)
 
 
+def baslik_fontu():
+    """Programla gelen yazı tipini bir kere yükler."""
+    if not hasattr(baslik_fontu, "ad"):
+        kok = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+        no = QFontDatabase.addApplicationFont(str(kok / "assets" / "Marcellus.ttf"))
+        adlar = QFontDatabase.applicationFontFamilies(no) if no >= 0 else []
+        baslik_fontu.ad = adlar[0] if adlar else "Georgia"
+    return baslik_fontu.ad
+
+
 # --------------------------------------------------------------- Havai fişek
 class HavaiFisek(QWidget):
     """Gece yarısı gösterisi: 10'dan geri sayar, sonra havai fişek.
@@ -985,6 +1034,7 @@ class HavaiFisek(QWidget):
         self.kar, self.yil = kar, yil
         self.t = -float(kalan)                 # 0: gece yarısı
         self.fuzeler, self.parlama = [], []
+        self.yazilar = {}                      # çizilmiş yazılar
         self.kivilcim = np.zeros((0, 7), np.float32)   # x y vx vy ömür toplam renk
         self.siradaki = 0.0
         if kar.demo:
@@ -1103,32 +1153,50 @@ class HavaiFisek(QWidget):
                               min(1, (1 - ic) * 4))
         else:
             belir = min(1, self.t / .5) * min(1, max(0, (KUTLAMA_SURESI - self.t) / 1.2))
-            self.yazi_ciz(p, str(self.yil), .27, self.height() * .27, belir)
-            self.yazi_ciz(p, yazi("mutlu"), .45, self.height() * .095, belir)
+            self.yazi_ciz(p, str(self.yil), .27, self.height() * .30, belir)
+            self.yazi_ciz(p, yazi("mutlu"), .455, self.height() * .085, belir)
 
     def yazi_ciz(self, p, metin, yer, boy, saydam):
-        """Altın yazı; her arka planda okunsun diye koyu kenarlı."""
+        """Altın yazı. Gölgesi pahalı olduğu için bir kere çizilip saklanır."""
+        anahtar = (metin, int(boy))
+        if anahtar not in self.yazilar:
+            self.yazilar[anahtar] = self.yazi_resmi(metin, max(12, int(boy)))
+        resim, taban = self.yazilar[anahtar]
+        en = resim.width() / resim.devicePixelRatio()
+        p.setOpacity(max(0, saydam))
+        p.drawPixmap(QPointF((self.width() - en) / 2,
+                             self.height() * yer - taban), resim)
+        p.setOpacity(1)
+
+    def yazi_resmi(self, metin, boy):
         f = QFont()
-        f.setFamilies(["Segoe UI Black", "Segoe UI", "Arial"])
-        f.setWeight(QFont.Black)
-        f.setPixelSize(max(12, int(boy)))
+        f.setFamilies([baslik_fontu(), "Georgia", "Times New Roman"])
+        f.setPixelSize(boy)
         o = QFontMetricsF(f)
-        x = (self.width() - o.horizontalAdvance(metin)) / 2
-        y = self.height() * yer + o.capHeight() / 2
+        pay = boy * .12
+        x, y = pay, pay + o.ascent()
+        oran = self.devicePixelRatioF()
+        resim = QPixmap(int((o.horizontalAdvance(metin) + 2 * pay) * oran),
+                        int((o.height() + 2 * pay) * oran))
+        resim.setDevicePixelRatio(oran)
+        resim.fill(Qt.transparent)
+        p = QPainter(resim)
+        p.setRenderHint(QPainter.Antialiasing)
         yol = QPainterPath()
         yol.addText(QPointF(x, y), f, metin)
-        p.setOpacity(max(0, saydam))
-        p.setPen(QPen(QColor(30, 14, 6, 190), boy * .07, Qt.SolidLine,
-                      Qt.RoundCap, Qt.RoundJoin))
         p.setBrush(Qt.NoBrush)
-        p.drawPath(yol)
+        for kalin, alfa in ((.17, 22), (.115, 34), (.07, 55), (.03, 110)):
+            p.setPen(QPen(QColor(14, 8, 6, alfa), boy * kalin, Qt.SolidLine,
+                          Qt.RoundCap, Qt.RoundJoin))   # yumuşak gölge
+            p.drawPath(yol)
         g = QLinearGradient(0, y - o.capHeight(), 0, y)
-        for q, c in ((0, "#fff6d8"), (.45, "#ffd166"), (.55, "#f0a92e"), (1, "#ffe08a")):
+        for q, c in ((0, "#fffaf0"), (.5, "#ffe7b0"), (1, "#e9b862")):
             g.setColorAt(q, QColor(c))
         p.setPen(Qt.NoPen)
         p.setBrush(g)
         p.drawPath(yol)
-        p.setOpacity(1)
+        p.end()
+        return resim, y - o.capHeight() / 2
 
 
 # ----------------------------------------------------- Fareyle oynanan ağaç
@@ -1466,15 +1534,15 @@ class AgacPenceresi(QWidget):
                 p.drawLine(QPointF(-4, -4), QPointF(4, 4))
                 p.drawLine(QPointF(-4, 4), QPointF(4, -4))
             elif simge == "gunes":
-                p.setPen(QPen(QColor("#ffcf3f"), 1.8, Qt.SolidLine, Qt.RoundCap))
-                for _i in range(8):
-                    p.drawLine(QPointF(0, -6.6), QPointF(0, -8.8))
-                    p.rotate(45)
+                gunes_diski(p, 0, 0, 4.2, .55)
                 p.setPen(Qt.NoPen)
-                p.setBrush(QColor("#ffcf3f"))
-                p.drawEllipse(QPointF(0, 0), 4.2, 4.2)
+                p.setBrush(QColor("#ffe9b8"))
+                p.drawEllipse(QPointF(0, 0), 3.9, 3.9)
+                for i in range(8):             # çevresinde ince noktalar
+                    p.drawEllipse(QPointF(7.4 * math.cos(i * math.pi / 4),
+                                          7.4 * math.sin(i * math.pi / 4)), .95, .95)
             else:
-                p.setPen(QPen(QColor("#d8efff"), 1.5, Qt.SolidLine, Qt.RoundCap))
+                p.setPen(QPen(QColor("#e6f3ff"), 1.2, Qt.SolidLine, Qt.RoundCap))
                 for _i in range(6):
                     p.drawLine(QPointF(0, 0), QPointF(0, -8))
                     p.drawLine(QPointF(0, -5), QPointF(-2.2, -7))
@@ -1815,34 +1883,9 @@ class Sus(QWidget):
     def gunes_ciz(self, p):
         g = self.gunes
         if g > .01:
-            r = 34
-            x = self.width() - 150 if self.agac.sagda else 150
-            y = -60 + 150 * g                  # yukarıdan iner, geri çıkar
-            hale = QRadialGradient(x, y, r * 6)
-            hale.setColorAt(0, QColor(255, 214, 110, int(150 * g)))
-            hale.setColorAt(.4, QColor(255, 196, 80, int(45 * g)))
-            hale.setColorAt(1, QColor(255, 190, 70, 0))
-            p.setPen(Qt.NoPen)
-            p.setBrush(hale)
-            p.drawEllipse(QPointF(x, y), r * 6, r * 6)
-            p.save()
-            p.translate(x, y)
-            p.rotate(self.t * 14)
-            p.setBrush(QColor(255, 200, 60, int(255 * g)))
-            for i in range(12):
-                p.rotate(30)
-                uc = r * (1.75 if i % 2 else 1.55)
-                p.drawPolygon(QPolygonF([QPointF(-5, -r * 1.12), QPointF(5, -r * 1.12),
-                                         QPointF(0, -uc)]))
-            p.restore()
-            yuz = QRadialGradient(x - r * .3, y - r * .35, r * 1.5)
-            yuz.setColorAt(0, QColor("#fff3b0"))
-            yuz.setColorAt(.6, QColor("#ffcf3f"))
-            yuz.setColorAt(1, QColor("#ff9f1c"))
-            p.setOpacity(g)
-            p.setBrush(yuz)
-            p.drawEllipse(QPointF(x, y), r, r)
-            p.setOpacity(1)
+            x = self.width() - 170 if self.agac.sagda else 170
+            y = -70 + 190 * g                  # yukarıdan iner, geri çıkar
+            gunes_diski(p, x, y, 30, g, self.t)
         p.setPen(Qt.NoPen)
         p.setBrush(QColor(150, 205, 255, 220))
         for x, y, _ in self.damlalar:

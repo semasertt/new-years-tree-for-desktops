@@ -24,7 +24,7 @@ jobs:
         run: python new_years_tree.py --selftest
 
       - name: Build exe
-        run: pyinstaller --noconfirm --windowed --name NewYearsTree --icon assets/icon.ico new_years_tree.py
+        run: pyinstaller --noconfirm --windowed --name NewYearsTree --icon assets/icon.ico --add-data "assets/Marcellus.ttf;assets" new_years_tree.py
 
       - name: Drop Qt parts the app does not use
         shell: pwsh
