@@ -7,7 +7,7 @@
 [![Build](https://github.com/semasertt/new-years-tree-for-desktops/actions/workflows/build.yml/badge.svg)](https://github.com/semasertt/new-years-tree-for-desktops/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Windows masaüstü için ağır ağır dönen 3D bir yılbaşı ağacı. Kar, ikonlarınızın hatlarına yerleşir, yılbaşı gecesi ekranınızda havai fişekler patlar.
+Windows masaüstünüz için kendi etrafında dönen 3D bir yılbaşı ağacı. Kar, ikonlarınızın hatlarına yerleşir, yılbaşı gecesi ekranınızda havai fişekler patlar.
 
 ![Ağaç ve karla kaplı ikonlarla Windows masaüstü](docs/screenshot.jpg)
 
@@ -19,8 +19,10 @@ Windows masaüstü için ağır ağır dönen 3D bir yılbaşı ağacı. Kar, ik
 - **İkonlara uyum sağlayan kar:** Her ikonun hattını izleyerek birikir, fazlası kenarlardan dökülür.
 - **Geri sayım ve havai fişek:** Ağaç yeni yıla geri sayar ve gece yarısını on saniyelik bir gösteriyle kutlar.
 - **Kişiselleştirme:** Süsleri tek tek ya da topluca renklendirebilir, ağacın boyutunu ve ana ekrandaki yerini değiştirebilirsiniz.
+- **Ağaç modelleri ve renk temaları:** Işıktan ağaç dahil beş model ve beş hazır renk teması arasından seçebilirsiniz.
+- **Açılan hediyeler:** Bir kutuya tıkladığınızda küçük bir sürpriz ve yeni yıl dileği çıkar.
 - **Kar ya da güneş:** Tek tıkla kar erir, bir tıkla yeniden yağar.
-- **Bilgisayarınızı yormaz:** Masaüstü pencerelerle kaplıyken, işlemci yoğunken, bilgisayar üç dakika kullanılmadığında ve pil tasarrufu açıkken animasyon duraklar.
+- **Bilgisayarınızı yormaz:** Masaüstü pencerelerle kaplıyken, işlemci yoğunken, bilgisayar üç dakika kullanılmadığında ve pil tasarrufu açıkken animasyon duraklar. Durakladığında kullandığı belleğin çoğunu Windows'a geri verir.
 
 ## Kurulum
 
@@ -44,9 +46,11 @@ Denetimleri görmek için farenizi ağacın üzerine getirin.
 | Süsleme | Kalemi ve bir rengi seçin, ardından bir süse tıklayın |
 | Topluca renklendirme | Kalemi seçin, sağdan süs türünü, soldan rengi belirleyin |
 | Kar ve güneş arasında geçiş | Güneş ya da kar tanesi simgesini seçin |
+| Hediye açma | Ağacın altındaki bir kutuya tıklayın |
+| Model ya da renk teması değiştirme | Ağaca sağ tıklayın |
 | Kapatma | Çarpı simgesini seçin |
 
-Havai fişek önizlemesi ve diğer seçenekler için bildirim alanındaki simgeye sağ tıklayın.
+Uygulamayı ilk açtığınızda kısa bir rehber görünür. Rehberi yeniden açmak ya da havai fişekleri önizlemek için ağaca veya bildirim alanındaki simgeye sağ tıklayın.
 
 ## Güvenlik ve gizlilik
 

@@ -10,11 +10,11 @@ Kapat   :  ağacın üstüne gel > çarpı, ya da tepsi simgesine sağ tık
 Zaten açıkken bir daha çalıştırırsan kapanır.
 """
 import ctypes
+import gc
 import json
 import math
 import os
 import random
-import subprocess
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -22,9 +22,9 @@ from pathlib import Path
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # daha az bellek
 import numpy as np  # noqa: E402
 from PySide6.QtCore import QElapsedTimer, QLocale, QPointF, QRectF, QSharedMemory, QStandardPaths, Qt, QThread, QTimer
-from PySide6.QtGui import (QAction, QColor, QFont, QFontDatabase, QFontMetricsF, QIcon, QImage, QLinearGradient,
+from PySide6.QtGui import (QAction, QActionGroup, QColor, QFont, QFontDatabase, QFontMetricsF, QIcon, QImage, QLinearGradient,
                            QPainter, QPainterPath, QPen,
-                           QPixmap, QPolygonF, QRadialGradient)
+                           QPixmap, QPixmapCache, QPolygonF, QRadialGradient)
 from PySide6.QtWidgets import (QApplication, QMenu, QMessageBox,
                                QSystemTrayIcon, QWidget)
 
@@ -55,6 +55,33 @@ KUTLAMA_SURESI = 10       # gece yarısı havai fişekler kaç saniye sürsün
 BOSTA_DUR = 180           # bu kadar saniye dokunulmazsa dur
 # --------------------------------------------------------------------------
 
+# Ağaç modelleri: iğnenin koyu ve parlak rengi, içi, dallardaki kar
+MODELLER = {
+    "klasik": ((10, 62, 26), (92, 232, 84), (7, 38, 18), AGAC_KARI),
+    "karli": ((12, 58, 34), (84, 190, 104), (8, 40, 24), .85),
+    "beyaz": ((128, 146, 176), (250, 252, 255), (96, 112, 142), 0),
+    "gece": ((10, 26, 74), (86, 146, 255), (8, 18, 48), .10),
+    "isik": None,                              # iğnesiz: yalnızca ışık sarmalları
+}
+# Renk temaları: süsler, kurdeleler, örtü, hediye kutuları, kutu şeritleri
+TEMALAR = {
+    "renkli": (ISIKLAR, "#e11d2e", ORTU_RENGI,
+               ["#d62839", "#2f6fde", "#f29f05", "#7b3fe4", "#12a594", "#e64593"],
+               ["#ffe08a", "#f4f6ff", "#c1121f", "#ffd6f5", "#fff1b8", "#ffffff"]),
+    "kirmizi": (["#d90429", "#ffc53d", "#ef233c", "#ffe3a3"], "#c1121f", "#a30f1c",
+                ["#c1121f", "#e0a526", "#8f0d18", "#f1d08a", "#c1121f", "#e0a526"],
+               ["#ffe08a", "#a30f1c"] * 3),
+    "buz": (["#9bdcff", "#ffffff", "#4aa8ff", "#cfe9ff"], "#5bb5f5", "#24589c",
+            ["#2f7fd6", "#dcefff", "#5bb5f5", "#24589c", "#a9d8fa", "#3d6fb8"],
+               ["#ffffff", "#5bb5f5"] * 3),
+    "altin": (["#ffcf5c", "#fff6e0", "#f0b429", "#ffe7a8"], "#e0a526", "#f3e7cf",
+              ["#e0a526", "#fff3d6", "#c98f1b", "#f7dfa5", "#e0a526", "#fff3d6"],
+               ["#fffaf0", "#e0a526"] * 3),
+    "seker": (["#ff8fc4", "#ffffff", "#ff5fa2", "#c9a7ff"], "#ff6fb5", "#e0508f",
+              ["#ff6fb5", "#b48cff", "#ffc2de", "#ff8fa3", "#9ad8ff", "#ff6fb5"],
+               ["#ffffff"] * 6),
+}
+
 IKON_PAY = 4              # öğenin üstüyle ikon resmi arası (100% ölçekte piksel)
 SUTUN = 3                 # birikme haritasının sütun genişliği (piksel)
 ESKI_KAYIT = Path.home() / ".yilbasi.json"
@@ -80,6 +107,29 @@ METIN = {
         "buyut": "Ağacı büyüt", "kucult": "Ağacı küçült",
         "ipucu": "Süse tıkla ya da sağdan tür seç",
         "ipucu_hepsi": "Soldan renk seç: hepsi değişir",
+        "model": "Ağaç modeli", "tema": "Renk teması", "rehber": "Nasıl kullanılır?",
+        "m_klasik": "Klasik", "m_karli": "Karlı", "m_beyaz": "Beyaz",
+        "m_gece": "Gece mavisi", "m_isik": "Işıktan ağaç",
+        "t_renkli": "Rengârenk", "t_kirmizi": "Kırmızı ve altın", "t_buz": "Buz mavisi",
+        "t_altin": "Altın ve beyaz", "t_seker": "Şeker pembesi",
+        "t_benim": "Kendi renklerim",
+        "r_baslik": "Hoş geldin",
+        "r_alt": "Ağacın masaüstünde, açık pencerelerin arkasında.",
+        "r_satir": [
+            ("fare", "Ağacın üstüne gel", "Düğmeler yalnızca o zaman görünür."),
+            ("gunes", "Kar ve güneş", "Güneşe bas, biriken kar erisin."),
+            ("kalem", "Kendin süsle", "Kaleme bas, bir renk seç, süse tıkla."),
+            ("hediye", "Hediyeleri aç", "Kutulara tıkla, içlerinde sürpriz var."),
+            ("tasi", "Taşı ve boyutlandır", "Sürükleyerek taşı, tekerlekle büyüt."),
+            ("menu", "Daha fazlası sağ tıkta", "Ağaç modelleri, renk temaları ve bu rehber."),
+        ],
+        "r_son": "Yılbaşı gecesi bilgisayarın açıksa havai fişekler seni bekliyor.",
+        "r_tamam": "Başlayalım",
+        "dilek": ["Yeni yıl sana iyi gelsin", "Güzel haberler yolda",
+                  "Bu yıl gönlünce olsun", "Kahven sıcak, keyfin yerinde olsun",
+                  "Bir dilek tut, bizden sana", "Emeklerinin karşılığını al",
+                  "Sevdiklerin hep yanında olsun", "Bol kahkahalı bir yıl olsun",
+                  "Cesaretin hiç eksilmesin", "Küçük mutluluklar seni bulsun"],
     },
     "en": {
         "isik": "Lights on/off", "don": "Stop/spin the tree",
@@ -95,6 +145,29 @@ METIN = {
         "buyut": "Bigger tree", "kucult": "Smaller tree",
         "ipucu": "Click an ornament, or pick a type on the right",
         "ipucu_hepsi": "Pick a color on the left to change them all",
+        "model": "Tree style", "tema": "Color theme", "rehber": "How to use",
+        "m_klasik": "Classic", "m_karli": "Snowy", "m_beyaz": "White",
+        "m_gece": "Midnight blue", "m_isik": "Tree of lights",
+        "t_renkli": "Colorful", "t_kirmizi": "Red and gold", "t_buz": "Icy blue",
+        "t_altin": "Gold and white", "t_seker": "Candy pink",
+        "t_benim": "My own colors",
+        "r_baslik": "Welcome",
+        "r_alt": "Your tree is on the desktop, behind your open windows.",
+        "r_satir": [
+            ("fare", "Hover over the tree", "Its buttons appear only then."),
+            ("gunes", "Snow and sun", "Press the sun to melt the snow."),
+            ("kalem", "Make it yours", "Press the pencil, pick a color, click an ornament."),
+            ("hediye", "Open the gifts", "Click a box to find a little surprise."),
+            ("tasi", "Move and resize", "Drag to move, scroll to resize."),
+            ("menu", "Right-click for more", "Tree styles, color themes and this guide."),
+        ],
+        "r_son": "Leave your PC on at midnight on New Year's Eve for the fireworks.",
+        "r_tamam": "Let's start",
+        "dilek": ["May the new year be kind to you", "Good news is on its way",
+                  "May this year be all yours", "Warm coffee, happy heart",
+                  "Make a wish, this one is yours", "May your hard work pay off",
+                  "May your loved ones stay close", "Here's to a year of laughter",
+                  "May you always be brave", "May small joys find you"],
     },
 }
 
@@ -446,6 +519,8 @@ def ikon_yuzeyleri(sol, ust, kenar, alfa):
     """İkonun şeklinden, karın tutunacağı üst hatları çıkarır."""
     adim = 2
     n = max(6, int(kenar / adim))
+    if isinstance(alfa, tuple):                # (sıkıştırılmış, boy, en)
+        alfa = np.unpackbits(alfa[0], axis=1, count=alfa[2]) * np.uint8(255)
     if alfa is None:                           # şekli bulunamadı: yuvarlak köşe
         alfa = np.zeros((32, 32), np.uint8)
         alfa[5:30, 5:27] = 255
@@ -515,39 +590,94 @@ def dal_boyu(t):
     return (0.37 * (1 - t) ** 0.9 + 0.012) * (1.10 - 0.24 * ((t * 6.5) % 1))
 
 
-def dallari_uret(rng):
-    """Bütün iğneleri nokta bulutu olarak üretir: konumlar ve renkler."""
-    n = 1500                                   # dal sayısı
-    t = 1 - np.sqrt(rng.random(n))             # aşağıda daha çok dal
-    aci = np.arange(n) * 2.39996               # altın açı: eşit dağılım
-    boy = np.array([dal_boyu(x) for x in t]) * rng.uniform(.85, 1.08, n)
+class Zar:
+    """numpy.random yerine küçük bir rastgele sayı üretici (SplitMix64).
 
-    igne, nokta = 13, 4                        # dal başına iğne, iğne başına nokta
-    k = rng.uniform(.35, 1, (n, igne))         # iğne dalın neresinde
-    u = np.linspace(0, 1, nokta)
-    yon = rng.normal(0, .017, (n, igne, 3))
-    r = (boy[:, None] * k)[..., None] + u * .014
-    y = (.13 + .80 * t)[:, None] - .16 * boy[:, None] * k ** 2
-    A = aci[:, None, None]
-    P = np.stack([np.cos(A) * r + yon[..., 0:1] * u,
-                  y[..., None] + yon[..., 1:2] * u,
-                  np.sin(A) * r + yon[..., 2:3] * u], -1).reshape(-1, 3)
+    numpy.random şifreleme kitaplıklarını da yüklüyor; bize birkaç MB'a patlar.
+    """
+    def __init__(self, tohum):
+        self.yer = tohum * 1_000_003
 
-    # İçerisi koyu, dal uçları parlak yeşil
-    parlak = np.repeat((((k - .35) / .65) ** 1.5
-                        * rng.uniform(.6, 1.15, k.shape)).ravel(), nokta)
-    parlak = np.clip(parlak, 0, 1)[:, None]
-    C = np.array([10, 62, 26]) * (1 - parlak) + np.array([92, 232, 84]) * parlak
-    karli = np.repeat((rng.random(k.shape) < AGAC_KARI * k * 1.5).ravel(), nokta)
-    C[karli] = [226, 238, 250]
+    def random(self, boyut):
+        n = int(np.prod(boyut))
+        z = np.arange(self.yer + 1, self.yer + n + 1, dtype=np.uint64)
+        self.yer += n
+        z *= np.uint64(0x9E3779B97F4A7C15)     # taşma bilerek: 2^64'e göre kalan
+        for kay, carp in ((30, 0xBF58476D1CE4E5B9), (27, 0x94D049BB133111EB)):
+            z ^= z >> np.uint64(kay)
+            z *= np.uint64(carp)
+        z ^= z >> np.uint64(31)
+        return ((z >> np.uint64(40)).astype(np.float32) / 2 ** 24).reshape(boyut)
+
+    def uniform(self, az, cok, boyut):
+        return az + (cok - az) * self.random(boyut)
+
+    def normal(self, sapma, boyut):
+        return (sapma * np.sqrt(-2 * np.log(1 - self.random(boyut)))
+                * np.cos(math.tau * self.random(boyut)))
+
+
+def dallari_uret(zar, model="klasik"):
+    """Bütün iğneleri nokta bulutu olarak üretir: konumlar ve renkler.
+
+    Bellekte iz bırakmamak için dalları azar azar işler.
+    """
+    if MODELLER[model] is None:
+        return isik_sarmali(zar)
+    koyu, acik, icrenk, kar = MODELLER[model]
+    koyu, acik = np.array(koyu, np.float32), np.array(acik, np.float32)
+    n, igne, nokta, m = 1500, 13, 4, 16000     # dal, dal başına iğne, iğne başına nokta
+    P = np.empty((m + n * igne * nokta, 3), np.float32)
+    C = np.empty(P.shape, np.uint8)
 
     # Dalların arasından arkası görünmesin diye içine koyu bir koni
-    m = 16000
-    t2, a2 = 1 - np.sqrt(rng.random(m)), rng.uniform(0, math.tau, m)
-    r2 = np.array([dal_boyu(x) for x in t2]) * .62
-    ic = np.stack([np.cos(a2) * r2, .11 + .80 * t2, np.sin(a2) * r2], -1)
-    return (np.vstack([ic, P]).astype(np.float32),
-            np.vstack([np.tile([7, 38, 18], (m, 1)), C]).astype(np.float32))
+    t, a = 1 - np.sqrt(zar.random(m)), zar.uniform(0, math.tau, m)
+    r = dal_boyu(t) * .62
+    P[:m, 0], P[:m, 1], P[:m, 2] = np.cos(a) * r, .11 + .80 * t, np.sin(a) * r
+    C[:m] = icrenk
+
+    u, yer = np.linspace(0, 1, nokta, dtype=np.float32), m
+    for bas in range(0, n, 100):
+        q = min(100, n - bas)
+        t = 1 - np.sqrt(zar.random(q))         # aşağıda daha çok dal
+        A = (np.arange(bas, bas + q) * 2.39996)[:, None, None]   # altın açı: eşit dağılım
+        boy = dal_boyu(t) * zar.uniform(.85, 1.08, q)
+        k = zar.uniform(.35, 1, (q, igne))     # iğne dalın neresinde
+        yon = zar.normal(.017, (q, igne, 3))
+        r = (boy[:, None] * k)[..., None] + u * .014
+        y = (.13 + .80 * t)[:, None] - .16 * boy[:, None] * k ** 2
+        son = yer + q * igne * nokta
+        P[yer:son, 0] = (np.cos(A) * r + yon[..., 0:1] * u).ravel()
+        P[yer:son, 1] = (y[..., None] + yon[..., 1:2] * u).ravel()
+        P[yer:son, 2] = (np.sin(A) * r + yon[..., 2:3] * u).ravel()
+
+        # İçerisi koyu, dal uçları parlak
+        parlak = np.clip(((k - .35) / .65) ** 1.5 * zar.uniform(.6, 1.15, k.shape), 0, 1)
+        parlak = np.repeat(parlak.ravel(), nokta)[:, None]
+        C[yer:son] = koyu * (1 - parlak) + acik * parlak
+        # Kar az ise serpiştir, çoksa dalın ucuna doğru yığ
+        pay = kar * k * 1.5 if kar < .3 else kar * k ** 2.2
+        C[yer:son][np.repeat((zar.random(k.shape) < pay).ravel(), nokta)] = (226, 238, 250)
+        yer = son
+    return P, C
+
+
+def isik_sarmali(zar):
+    """İğne yerine ağacın biçimini çizen, iç içe dolanan ışık telleri."""
+    P, C = [], []
+    for tel, renk, n in ((0, (255, 214, 120), 11000), (.5, (255, 240, 205), 11000),
+                         (None, (255, 226, 160), 2600)):      # son: uçuşan tozlar
+        t = 1 - np.sqrt(zar.random(n))
+        r = .36 * (1 - t) ** .95 + .008
+        if tel is None:
+            a = zar.uniform(0, math.tau, n)
+            r = r * zar.uniform(.3, 1.04, n)
+        else:
+            a = (t * 7.5 + tel) * math.tau
+        P.append(np.stack([np.cos(a) * r, .10 + .83 * t, np.sin(a) * r], -1)
+                 + zar.normal(.0028, (n, 3)))
+        C.append(np.array(renk) * zar.uniform(.72, 1, (n, 1)))
+    return np.vstack(P).astype(np.float32), np.vstack(C).astype(np.uint8)
 
 
 class Agac:
@@ -555,9 +685,11 @@ class Agac:
         self.isik_acik = True
         self.parti = False                     # yeni yılda ışıklar coşar
         self.kat = 2                           # 2 kat çözünürlükte hesapla
+        self.tuval = None
         self.boyutla(boy)
-        rng = np.random.default_rng(7)
-        self.P, self.C = dallari_uret(rng)
+        self.model_sec("klasik")
+        self.ortu_rengi = ORTU_RENGI
+        self.acilan = None                     # açık hediye: [hediye, kapak 0-1]
 
         zar = random.Random(4)
         # Toplar ve ışıklar dalların ucunda, sarmal dizili
@@ -588,6 +720,19 @@ class Agac:
                          zar.uniform(0, 6), zar.uniform(.010, .022))
                         for _ in range(16)]
 
+    def model_sec(self, model):
+        self.model = model
+        self.P, self.C = dallari_uret(Zar(7), model)
+
+    def tema_giydir(self, tema):
+        suslar, kurdele, self.ortu_rengi, kutular, seritler = TEMALAR[tema]
+        zar = random.Random(4)
+        for sus in self.susler:
+            sus[4] = {"kurdele": kurdele, "kurabiye": suslar[0]}.get(
+                sus[3]) or zar.choice(suslar)
+        for h, renk, serit in zip(self.hediyeler, kutular, seritler):
+            h[4], h[5] = renk, serit
+
     def boyutla(self, boy):
         self.boy = boy
         self.gen, self.yuk = int(boy * 1.08), int(boy * 1.18)
@@ -608,17 +753,22 @@ class Agac:
         x, y, z = self.izdusum(self.P[:, 0], self.P[:, 1], self.P[:, 2], a)
         # Işık sol üstten ve önden geliyor
         yan = (x / self.gen - .5)
-        golge = np.clip(.80 + z * 1.0 - yan * .55, .32, 1.3)[:, None]
-        renk = np.clip(self.C * golge, 0, 255).astype(np.uint32)
-        deger = 0xFF000000 | renk[:, 0] << 16 | renk[:, 1] << 8 | renk[:, 2]
+        golge = np.clip(.80 + z * 1.0 - yan * .55, .32, 1.3)
+        if self.model == "isik":               # ışık gölgede kalmaz
+            golge = np.clip(.85 + z * .6, .45, 1.05)
+        deger = np.full(len(z), 0xFF000000, np.uint32)
+        for kanal, kay in ((0, 16), (1, 8), (2, 0)):     # tek tek: daha az bellek
+            deger |= np.minimum(self.C[:, kanal] * golge, 255).astype(np.uint32) << kay
         sira = np.argsort(z)                   # uzaktan yakına: yakındaki örter
         xi = np.clip((x[sira] * self.kat).astype(np.int32), 0, self.W - 2)
         yi = np.clip((y[sira] * self.kat).astype(np.int32), 0, self.H - 2)
-        yer, deger = yi * self.W + xi, deger[sira].astype(np.uint32)
-        tuval = np.zeros(self.W * self.H, np.uint32)
+        yer, deger = yi * self.W + xi, deger[sira]
+        tuval = self.tuval                      # her karede yeniden ayırma
+        if tuval is None or len(tuval) != self.W * self.H:
+            tuval = self.tuval = np.empty(self.W * self.H, np.uint32)
+        tuval.fill(0)
         for kay in (self.W + 1, self.W, 1, 0):  # her nokta 2x2 piksel
             tuval[yer + kay] = deger
-        self.tuval = tuval                      # QImage belleği kopyalamaz
         return QImage(tuval.data, self.W, self.H, self.W * 4,
                       QImage.Format_ARGB32_Premultiplied)
 
@@ -636,7 +786,7 @@ class Agac:
         p.drawEllipse(QPointF(x, y), r, r)
         p.setOpacity(1)
 
-    def kutu(self, p, a, aci, uzak, en, boy, renk, kurdele):
+    def kutu(self, p, a, aci, uzak, en, boy, renk, kurdele, kapak=0.0):
         mx, mz, e = math.cos(aci) * uzak, math.sin(aci) * uzak, en / 2
         don = aci * 1.7                        # kutular farklı yönlere baksın
 
@@ -664,6 +814,15 @@ class Agac:
             ez = nz * math.cos(a) - nx * math.sin(a)
             if ez > 0:                         # yalnızca bize bakan yüzler
                 yuz(f, min(1, .55 + .35 * ez - .25 * ex))
+        p.save()
+        if kapak > 0:                          # açık: içi görünür, kapak havada
+            p.setBrush(QColor(renk).darker(290))
+            p.drawPolygon(QPolygonF([nokta(-1, 1, -1), nokta(1, 1, -1),
+                                     nokta(1, 1, 1), nokta(-1, 1, 1)]))
+            m = nokta(0, 1, 0)
+            p.translate(m + QPointF(kapak * self.boy * .062, -kapak * self.boy * .035))
+            p.rotate(34 * kapak)
+            p.translate(-m)
         yuz(lambda u, v: nokta(u, 1, v * 2 - 1), 1)
         p.setBrush(QColor(kurdele))
         p.drawPolygon(QPolygonF([nokta(-1, 1, -.17), nokta(1, 1, -.17),
@@ -677,6 +836,7 @@ class Agac:
                         m + QPointF(yon * b * 2, -b * .9), m)
             p.drawPath(yol)
         p.drawEllipse(m, b * .28, b * .28)
+        p.restore()
 
     def ortu(self, p, a):
         """Ağacın altına serilen, kenarı beyaz tüylü yuvarlak örtü."""
@@ -688,7 +848,7 @@ class Agac:
 
         dis, orta = halka(.425, .014), self.izdusum(0, .02, 0, a)
         orta = QPointF(orta[0], orta[1])
-        renk = QColor(ORTU_RENGI)
+        renk = QColor(self.ortu_rengi)
         p.setPen(QPen(QColor("#dfe6ee"), self.boy * .034, Qt.SolidLine,
                       Qt.RoundCap, Qt.RoundJoin))
         p.setBrush(renk)
@@ -806,7 +966,8 @@ class Agac:
                                          for x, y, _ in ekran]))
 
     def hediye(self, p, a, h):
-        self.kutu(p, a, *h)
+        acik = self.acilan and self.acilan[0] is h
+        self.kutu(p, a, *h, kapak=self.acilan[1] if acik else 0)
         x, y, z = self.izdusum(math.cos(h[0]) * h[1], h[3] / 2,
                                math.sin(h[0]) * h[1], a)
         if z > 0:
@@ -831,7 +992,7 @@ class Agac:
         p.restore()
         self.ortu(p, a)
         p.setPen(Qt.NoPen)
-        p.setBrush(QColor("#5a3720"))
+        p.setBrush(QColor(90, 55, 32, 0 if self.model == "isik" else 255))
         p.drawRect(QRectF(gx - self.boy * .032, gy - self.boy * .2,
                           self.boy * .064, self.boy * .21))
 
@@ -912,6 +1073,113 @@ class Agac:
         self.ciz(p, 0, 0)
         p.end()
         return QIcon(pm.scaled(64, 64, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+
+
+# ------------------------------------------------- Hediyeden çıkan sürprizler
+# Hepsi (0, 0) çevresinde, yaklaşık -1..1 arasında çizilir.
+def sekil(p, renk, noktalar):
+    p.setBrush(QColor(renk))
+    p.drawPolygon(QPolygonF([QPointF(x, y) for x, y in noktalar]))
+
+
+def yuvarlak(p, renk, x, y, r, r2=None):
+    p.setBrush(QColor(renk))
+    p.drawEllipse(QPointF(x, y), r, r2 or r)
+
+
+def surpriz_kalp(p):
+    yol = QPainterPath(QPointF(0, .85))
+    yol.cubicTo(-1.5, -.15, -.75, -1.15, 0, -.4)
+    yol.cubicTo(.75, -1.15, 1.5, -.15, 0, .85)
+    p.setBrush(QColor("#ff4d6d"))
+    p.drawPath(yol)
+    p.save()
+    p.translate(-.42, -.38)
+    p.rotate(-35)
+    yuvarlak(p, "#ffc2cf", 0, 0, .2, .12)
+    p.restore()
+
+
+def surpriz_kardanadam(p):
+    yuvarlak(p, "#d5e3f1", 0, .52, .52, .48)
+    yuvarlak(p, "#ffffff", -.03, .48, .49, .45)
+    yuvarlak(p, "#d5e3f1", 0, -.16, .36)
+    yuvarlak(p, "#ffffff", -.02, -.18, .34)
+    p.setBrush(QColor("#c1121f"))              # atkı
+    p.drawRoundedRect(QRectF(-.34, .08, .68, .15), .07, .07)
+    p.drawRoundedRect(QRectF(.1, .12, .15, .4), .05, .05)
+    p.setBrush(QColor("#22283a"))              # şapka
+    p.drawRoundedRect(QRectF(-.4, -.52, .8, .1), .04, .04)
+    p.drawRect(QRectF(-.25, -.95, .5, .46))
+    p.setBrush(QColor("#c1121f"))
+    p.drawRect(QRectF(-.25, -.62, .5, .1))
+    for x, y, r in ((-.12, -.24, .04), (.12, -.24, .04), (0, .42, .045), (0, .64, .045)):
+        yuvarlak(p, "#22283a", x, y, r)
+    sekil(p, "#ff8f3f", [(-.02, -.19), (.3, -.1), (-.02, -.09)])
+
+
+def surpriz_baston(p):
+    yol = QPainterPath(QPointF(.3, .9))
+    yol.lineTo(.3, -.35)
+    yol.cubicTo(.3, -1.05, -.6, -1.05, -.6, -.35)
+    for renk, kalin in (("#c3ccd8", .36), ("#ffffff", .3)):
+        p.strokePath(yol, QPen(QColor(renk), kalin, Qt.SolidLine, Qt.RoundCap))
+    kalem = QPen(QColor("#d62839"), .3, Qt.CustomDashLine, Qt.FlatCap)
+    kalem.setDashPattern([.75, .75])
+    p.strokePath(yol, kalem)
+
+
+def surpriz_kedi(p):
+    kurk, ic = "#f2a65a", "#ffe1bd"
+    for y in (-1, 1):
+        sekil(p, kurk, [(y * .62, -.1), (y * .6, -.85), (y * .1, -.5)])
+        sekil(p, "#ff9fb2", [(y * .52, -.3), (y * .51, -.66), (y * .26, -.48)])
+    yuvarlak(p, kurk, 0, .08, .72, .62)
+    yuvarlak(p, ic, 0, .32, .36, .27)
+    for x in (-.3, .3):
+        yuvarlak(p, "#22283a", x, 0, .09, .12)
+        yuvarlak(p, "#ffffff", x + .03, -.05, .035)
+    sekil(p, "#e76f7f", [(-.07, .18), (.07, .18), (0, .27)])
+    p.setPen(QPen(QColor("#7a4a22"), .035, Qt.SolidLine, Qt.RoundCap))
+    for y in (-1, 1):
+        p.drawLine(QPointF(0, .27), QPointF(y * .1, .37))
+        for q in (.2, .32):
+            p.drawLine(QPointF(y * .42, q), QPointF(y * .86, q * 1.7 - .22))
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor("#c1121f"))              # yılbaşı şapkası
+    p.drawPolygon(QPolygonF([QPointF(-.34, -.46), QPointF(.34, -.46), QPointF(.16, -1.1)]))
+    yuvarlak(p, "#ffffff", .17, -1.08, .11)
+    p.drawRoundedRect(QRectF(-.4, -.54, .8, .15), .07, .07)
+
+
+def surpriz_yildiz(p):
+    for olcek, renk in ((1, "#ffb703"), (.62, "#ffe08a")):
+        sekil(p, renk, [(math.sin(i * math.pi / 5) * olcek * (1 if i % 2 == 0 else .46),
+                         -math.cos(i * math.pi / 5) * olcek * (1 if i % 2 == 0 else .46))
+                        for i in range(10)])
+
+
+def surpriz_kakao(p):
+    p.setBrush(Qt.NoBrush)
+    p.setPen(QPen(QColor("#b30f1c"), .16))
+    p.drawEllipse(QPointF(.6, .2), .26, .28)
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor("#d62839"))
+    p.drawRoundedRect(QRectF(-.62, -.3, 1.2, 1.1), .22, .22)
+    yuvarlak(p, "#f4f6ff", -.02, -.28, .6, .2)
+    yuvarlak(p, "#6f3d17", -.02, -.27, .52, .15)
+    for x in (-.25, .02, .24):
+        yuvarlak(p, "#fffaf0", x, -.3 + abs(x) * .1, .13, .09)
+    p.setPen(QPen(QColor(255, 255, 255, 150), .07, Qt.SolidLine, Qt.RoundCap))
+    p.setBrush(Qt.NoBrush)
+    for x in (-.25, .15):
+        yol = QPainterPath(QPointF(x, -.55))
+        yol.cubicTo(x - .2, -.7, x + .2, -.85, x, -1.0)
+        p.drawPath(yol)
+
+
+SURPRIZLER = [surpriz_kedi, surpriz_kalp, surpriz_kardanadam, surpriz_yildiz,
+              surpriz_kakao, surpriz_baston]       # her kutunun kendi sürprizi
 
 
 DEMO = ("cop", "klasor", "tarayici", "belge")   # --demo için sahte ikonlar
@@ -1072,13 +1340,14 @@ class HavaiFisek(QWidget):
         tur = random.choice(("top", "top", "halka", "sogut"))
         n = {"top": 120, "halka": 72, "sogut": 100}[tur]
         guc = self.height() * random.uniform(.24, .36)
-        aci = np.random.uniform(0, math.tau, n)
-        hiz = guc * (np.sqrt(np.random.uniform(.08, 1, n)) if tur != "halka"
-                     else np.random.uniform(.93, 1, n))
+        zar = Zar(random.getrandbits(30))
+        aci = zar.uniform(0, math.tau, n)
+        hiz = guc * (np.sqrt(zar.uniform(.08, 1, n)) if tur != "halka"
+                     else zar.uniform(.93, 1, n))
         if tur == "sogut":
             hiz *= .72
             renk = 0
-        omur = np.random.uniform(1.4, 2.1, n) * (1.5 if tur == "sogut" else 1)
+        omur = zar.uniform(1.4, 2.1, n) * (1.5 if tur == "sogut" else 1)
         yeni = np.stack([np.full(n, x), np.full(n, y), np.cos(aci) * hiz,
                          np.sin(aci) * hiz, omur, omur, np.full(n, renk)], 1)
         self.kivilcim = np.vstack([self.kivilcim, yeni.astype(np.float32)])[-1300:]
@@ -1204,6 +1473,43 @@ class HavaiFisek(QWidget):
 
 
 # ----------------------------------------------------- Fareyle oynanan ağaç
+def dugme_simgesi(p, simge):
+    """Merkezi (0, 0) olan düğme resmi."""
+    if simge == "tamam":
+        p.setPen(QPen(QColor("#7dff8a"), 2.2, Qt.SolidLine, Qt.RoundCap))
+        p.drawLine(QPointF(-5, 0), QPointF(-1.5, 4))
+        p.drawLine(QPointF(-1.5, 4), QPointF(5.5, -4))
+    elif simge == "kalem":
+        p.rotate(45)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor("#ffcf3f"))
+        p.drawRect(QRectF(-2.4, -5.5, 4.8, 9))
+        p.setBrush(QColor("#ff8fa3"))
+        p.drawRect(QRectF(-2.4, -8, 4.8, 2.5))
+        p.setBrush(QColor("#fff3d6"))
+        p.drawPolygon(QPolygonF([QPointF(-2.4, 3.5), QPointF(2.4, 3.5),
+                                 QPointF(0, 8)]))
+    elif simge == "carpi":
+        p.setPen(QPen(QColor("white"), 2, Qt.SolidLine, Qt.RoundCap))
+        p.drawLine(QPointF(-4, -4), QPointF(4, 4))
+        p.drawLine(QPointF(-4, 4), QPointF(4, -4))
+    elif simge == "gunes":
+        gunes_diski(p, 0, 0, 4.2, .55)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor("#ffe9b8"))
+        p.drawEllipse(QPointF(0, 0), 3.9, 3.9)
+        for i in range(8):             # çevresinde ince noktalar
+            p.drawEllipse(QPointF(7.4 * math.cos(i * math.pi / 4),
+                                  7.4 * math.sin(i * math.pi / 4)), .95, .95)
+    else:
+        p.setPen(QPen(QColor("#e6f3ff"), 1.2, Qt.SolidLine, Qt.RoundCap))
+        for _i in range(6):
+            p.drawLine(QPointF(0, 0), QPointF(0, -8))
+            p.drawLine(QPointF(0, -5), QPointF(-2.2, -7))
+            p.drawLine(QPointF(0, -5), QPointF(2.2, -7))
+            p.rotate(60)
+
+
 TURLER = ("top", "isik", "kurabiye", "kurdele")
 GRUPLAR = (*TURLER, "hediye")           # sağdaki sütun: hepsini birden boya
 
@@ -1238,6 +1544,12 @@ class AgacPenceresi(QWidget):
         self.konum = None                      # bırakıldığı yer (0-1 oranı)
         self.setCursor(Qt.OpenHandCursor)
         self.fare = QPointF(-99, -99)
+        self.menu = None                       # sağ tık menüsü (tepsidekiyle aynı)
+        self.tema = "renkli"                   # "benim": elle boyanmış
+        self.benim = None                      # temadan önceki kendi renklerin
+        self.rehber_goruldu = False
+        self.basilan = None                    # farenin bastığı hediye
+        self.surpriz = None                    # açık hediyenin gösterisi
         self.yukle()
         self.yerles()
 
@@ -1251,6 +1563,18 @@ class AgacPenceresi(QWidget):
                            .read_text("utf-8"))
             self.agac.isik_acik = bool(k["isik"])
             self.donuyor, self.sagda = bool(k["don"]), bool(k["sag"])
+            self.rehber_goruldu = bool(k.get("rehber", False))
+            if k.get("model") in MODELLER and k["model"] != "klasik":
+                self.agac.model_sec(k["model"])
+            if QColor(k.get("ortu", "")).isValid():
+                self.agac.ortu_rengi = k["ortu"]
+            for h, renk in zip(self.agac.hediyeler, k.get("serit", [])):
+                if QColor(renk).isValid():
+                    h[5] = renk
+            # Eski sürümün kaydı: renkleri elle seçilmiş say, kaybolmasın
+            self.tema = k["tema"] if k.get("tema") in TEMALAR else "benim"
+            if isinstance(k.get("benim"), dict):
+                self.benim = k["benim"]
             self.ipucu_goster = bool(k.get("ipucu", True))
             self.kar.sayac_acik = bool(k.get("sayac", True))
             self.kar.kutlanan = int(k.get("kutlanan", 0))
@@ -1267,13 +1591,45 @@ class AgacPenceresi(QWidget):
         except (OSError, ValueError, KeyError, IndexError, AttributeError, TypeError):
             pass                               # kayıt yok ya da bozuk
 
+    def renkler(self):
+        return {"ortu": self.agac.ortu_rengi,
+                "serit": [h[5] for h in self.agac.hediyeler],
+                "renk": {str(i): s[4] for i, s in enumerate(self.boyanabilir())}}
+
+    def tema_sec(self, tema):
+        if self.tema == "benim":               # elle seçtiklerin geri gelebilsin
+            self.benim = self.renkler()
+        if tema == "benim":
+            if not self.benim:
+                return
+            try:
+                self.agac.ortu_rengi = QColor(self.benim["ortu"]).name()
+                for h, renk in zip(self.agac.hediyeler, self.benim["serit"]):
+                    h[5] = QColor(renk).name()
+                for no, renk in self.benim["renk"].items():
+                    self.boyanabilir()[int(no)][4] = QColor(renk).name()
+            except (KeyError, IndexError, ValueError, TypeError, AttributeError):
+                self.benim = None              # kayıt bozuk
+                return
+        else:
+            self.agac.tema_giydir(tema)
+        self.tema = tema
+        self.yeniden_ciz()
+        self.kaydet()
+
+    def model_sec(self, model):
+        self.agac.model_sec(model)
+        self.yeniden_ciz()
+        self.kaydet()
+
     def kaydet(self):
         veri = {"isik": self.agac.isik_acik, "don": self.donuyor, "sag": self.sagda,
                 "konum": self.konum, "ipucu": self.ipucu_goster,
                 "boy": self.eski_boy or self.agac.boy,
                 "sayac": self.kar.sayac_acik, "kutlanan": self.kar.kutlanan,
                 "tur": [sus[3] for sus in self.agac.susler],
-                "renk": {str(i): s[4] for i, s in enumerate(self.boyanabilir())}}
+                "model": self.agac.model, "tema": self.tema, "benim": self.benim,
+                "rehber": self.rehber_goruldu, **self.renkler()}
         try:
             KAYIT.parent.mkdir(parents=True, exist_ok=True)
             KAYIT.write_text(json.dumps(veri), "utf-8")
@@ -1305,6 +1661,7 @@ class AgacPenceresi(QWidget):
 
     def duzenle_degis(self):
         self.duzenle = not self.duzenle
+        self.surpriz = self.agac.acilan = None
         self.grup = None
         if self.duzenle and self.agac.boy < 270:      # küçük ağaçta renkler sığmaz
             self.eski_boy = self.agac.boy
@@ -1329,6 +1686,7 @@ class AgacPenceresi(QWidget):
                                      y - self.height()))))
         self.konumu_al()
         self.agac.ekranda = []
+        self.surpriz = self.agac.acilan = None
         self.yeniden_ciz()
 
     def boyut_degis(self, adim):
@@ -1367,6 +1725,7 @@ class AgacPenceresi(QWidget):
     def boya(self, suslar):
         for sus in suslar:
             sus[4] = self.firca
+        self.tema = "benim"
         self.yeniden_ciz()
         self.kaydet()
 
@@ -1407,7 +1766,7 @@ class AgacPenceresi(QWidget):
             self.yeniden_ciz()
             return
         self.setCursor(Qt.PointingHandCursor if self.dugme_bul(self.fare)
-                       or self.duzenle else Qt.OpenHandCursor)
+                       or self.duzenle or self.hediye_bul(self.fare) else Qt.OpenHandCursor)
 
     def mousePressEvent(self, olay):
         if olay.button() != Qt.LeftButton:
@@ -1435,6 +1794,8 @@ class AgacPenceresi(QWidget):
             else:
                 self.cevir = f.x()
         else:
+            self.basilan = self.hediye_bul(olay.position())
+            self.basilan_yer = olay.globalPosition()
             self.tutulan = olay.globalPosition() - QPointF(self.pos())
             self.setCursor(Qt.ClosedHandCursor)
             self.kar.hizli_mod(True)
@@ -1446,8 +1807,105 @@ class AgacPenceresi(QWidget):
         self.tutulan = None
         self.setCursor(Qt.OpenHandCursor)
         self.kar.hizli_mod(False)
+        basilan, self.basilan = self.basilan, None
+        kayma = olay.globalPosition() - self.basilan_yer
+        if basilan and math.hypot(kayma.x(), kayma.y()) < 5:
+            self.hediye_ac(basilan)            # sürüklemedi, tıkladı
+            return
         self.konumu_al()
         self.kaydet()
+
+    def contextMenuEvent(self, olay):
+        if self.menu:
+            self.menu.popup(olay.globalPos())
+            self.menu.activateWindow()         # dışına tıklayınca kapansın
+
+    # --- hediyeler
+    def hediye_bul(self, f):
+        for x, y, r, h in self.agac.ekranda:
+            if len(h) == 6 and not isinstance(h[3], str) and (
+                    abs(f.x() - x) <= r * 1.15 and abs(f.y() - y) <= r * 1.25):
+                return h
+        return None
+
+    def hediye_ac(self, h):
+        x, y, r = next(q[:3] for q in self.agac.ekranda if q[3] is h)
+        renkler = [h[4], h[5], "#ffd166", "#ffffff"]
+        self.surpriz = {
+            "t": 0.0, "x": x, "y": y - r, "no": self.agac.hediyeler.index(h),
+            "dilek": random.choice(yazi("dilek")),
+            "konfeti": [(random.uniform(-1, 1), random.uniform(.7, 1.5),
+                         random.choice(renkler), random.uniform(0, 360))
+                        for _ in range(26)]}
+        self.agac.acilan = [h, 0.0]
+
+    SURPRIZ_SURESI = 4.6
+
+    def surpriz_ilerlet(self, dt):
+        s = self.surpriz
+        s["t"] += dt
+        t, son = s["t"], self.SURPRIZ_SURESI
+        if t >= son:
+            self.surpriz = self.agac.acilan = None
+            self.resim = None
+            return
+        kapak = max(0, min(1, t / .3, (son - t) / .3))
+        if kapak != self.agac.acilan[1]:       # yalnızca kapak oynarken yeniden çiz
+            self.agac.acilan[1] = kapak
+            self.resim = None
+
+    def surpriz_ciz(self, p):
+        s, b = self.surpriz, self.agac.boy
+        t, son = s["t"], self.SURPRIZ_SURESI
+        p.setPen(Qt.NoPen)
+        if t < 1.6:                            # konfeti
+            for yan, hiz, renk, aci in s["konfeti"]:
+                p.save()
+                p.setOpacity(min(1, (1.6 - t) * 2))
+                p.translate(s["x"] + yan * b * .30 * t ** .6,
+                            s["y"] - hiz * b * .42 * t + b * .36 * t * t)
+                p.rotate(aci + t * 320)
+                p.scale(1, abs(math.cos(t * 7 + aci)) * .8 + .2)
+                p.setBrush(QColor(renk))
+                p.drawRect(QRectF(-b * .009, -b * .006, b * .018, b * .012))
+                p.restore()
+        cik = min(1, max(0, (t - .12) / .5))
+        cik = 1 + 2.2 * (cik - 1) ** 3 + 1.2 * (cik - 1) ** 2   # hafif zıplayarak
+        solma = min(1, (son - t) / .4)
+        r = b * .082 * max(.05, cik)
+        x = max(r * 1.3, min(self.width() - r * 1.3, s["x"]))
+        y = s["y"] - b * .16 * cik + math.sin(t * 2.4) * b * .006
+        p.setOpacity(solma)
+        hale = QRadialGradient(x, y, r * 2.1)
+        hale.setColorAt(0, QColor(255, 236, 180, 170))
+        hale.setColorAt(1, QColor(255, 220, 140, 0))
+        p.setBrush(hale)
+        p.drawEllipse(QPointF(x, y), r * 2.1, r * 2.1)
+        p.save()
+        p.translate(x, y)
+        p.rotate(math.sin(t * 2) * 5)
+        p.scale(r, r)
+        SURPRIZLER[s["no"]](p)
+        p.restore()
+        if t > .45:                            # dilek
+            p.setOpacity(solma * min(1, (t - .45) / .3))
+            f = p.font()
+            f.setPixelSize(int(max(11, min(15, b * .042))))
+            f.setBold(False)
+            p.setFont(f)
+            en_cok = self.width() - 40
+            o = p.fontMetrics().boundingRect(0, 0, int(min(en_cok, b * .62)), 200,
+                                             Qt.AlignCenter | Qt.TextWordWrap, s["dilek"])
+            en, boy = o.width() + 24, o.height() + 12
+            kutu = QRectF(max(4, min(self.width() - en - 4, x - en / 2)),
+                          y - r * 1.35 - boy, en, boy)
+            p.setPen(QPen(QColor("#ffd166"), 1.2))
+            p.setBrush(QColor(20, 26, 38, 238))
+            p.drawRoundedRect(kutu, 13, 13)
+            p.setPen(QColor("#fff3d6"))
+            p.drawText(kutu.adjusted(10, 0, -10, 0), Qt.AlignCenter | Qt.TextWordWrap,
+                       s["dilek"])
+        p.setOpacity(1)
 
     def isik_degis(self):
         self.agac.isik_acik = not self.agac.isik_acik
@@ -1469,10 +1927,13 @@ class AgacPenceresi(QWidget):
             return                             # sürüklerken yeniden çizme, sadece taşı
         self.t += dt
         hedef = 1.0 if (self.donuyor and not self.uzerinde and not self.duzenle
+                       and not self.surpriz
                        and DONME_SURESI) else 0.0
         self.hiz += (hedef - self.hiz) * min(1, dt * 7)    # yumuşak dur/kalk
         if DONME_SURESI:
             self.aci = (self.aci + math.tau * dt / DONME_SURESI * self.hiz) % math.tau
+        if self.surpriz:
+            self.surpriz_ilerlet(dt)
         self.update()
 
     def paintEvent(self, _):
@@ -1506,6 +1967,8 @@ class AgacPenceresi(QWidget):
         if self.kar.sayac_acik and not self.duzenle and not (
                 self.uzerinde and self.ipucu_goster):
             self.sayac_ciz(p)
+        if self.surpriz:
+            self.surpriz_ciz(p)
         if self.duzenle:
             self.duzenleme_ciz(p)
         elif not self.uzerinde:
@@ -1519,39 +1982,7 @@ class AgacPenceresi(QWidget):
             p.drawEllipse(m, 13, 13)
             p.save()
             p.translate(m)
-            if simge == "tamam":
-                p.setPen(QPen(QColor("#7dff8a"), 2.2, Qt.SolidLine, Qt.RoundCap))
-                p.drawLine(QPointF(-5, 0), QPointF(-1.5, 4))
-                p.drawLine(QPointF(-1.5, 4), QPointF(5.5, -4))
-            elif simge == "kalem":
-                p.rotate(45)
-                p.setPen(Qt.NoPen)
-                p.setBrush(QColor("#ffcf3f"))
-                p.drawRect(QRectF(-2.4, -5.5, 4.8, 9))
-                p.setBrush(QColor("#ff8fa3"))
-                p.drawRect(QRectF(-2.4, -8, 4.8, 2.5))
-                p.setBrush(QColor("#fff3d6"))
-                p.drawPolygon(QPolygonF([QPointF(-2.4, 3.5), QPointF(2.4, 3.5),
-                                         QPointF(0, 8)]))
-            elif simge == "carpi":
-                p.setPen(QPen(QColor("white"), 2, Qt.SolidLine, Qt.RoundCap))
-                p.drawLine(QPointF(-4, -4), QPointF(4, 4))
-                p.drawLine(QPointF(-4, 4), QPointF(4, -4))
-            elif simge == "gunes":
-                gunes_diski(p, 0, 0, 4.2, .55)
-                p.setPen(Qt.NoPen)
-                p.setBrush(QColor("#ffe9b8"))
-                p.drawEllipse(QPointF(0, 0), 3.9, 3.9)
-                for i in range(8):             # çevresinde ince noktalar
-                    p.drawEllipse(QPointF(7.4 * math.cos(i * math.pi / 4),
-                                          7.4 * math.sin(i * math.pi / 4)), .95, .95)
-            else:
-                p.setPen(QPen(QColor("#e6f3ff"), 1.2, Qt.SolidLine, Qt.RoundCap))
-                for _i in range(6):
-                    p.drawLine(QPointF(0, 0), QPointF(0, -8))
-                    p.drawLine(QPointF(0, -5), QPointF(-2.2, -7))
-                    p.drawLine(QPointF(0, -5), QPointF(2.2, -7))
-                    p.rotate(60)
+            dugme_simgesi(p, simge)
             p.restore()
             p.setOpacity(1)
         if self.ipucu_goster and not self.duzenle:
@@ -1640,6 +2071,137 @@ class AgacPenceresi(QWidget):
         p.drawText(kutu, Qt.AlignCenter, metin)
 
 
+# --------------------------------------------------------------------- Rehber
+class Rehber(QWidget):
+    """İlk açılışta bir kere çıkan tanıtım kartı. Kapanınca bellekten silinir."""
+    EN, SATIR = 460, 58
+
+    def __init__(self, bitince=None):
+        super().__init__()
+        self.bitince = bitince
+        self.setWindowFlags(Qt.FramelessWindowHint | Qt.Dialog | Qt.WindowStaysOnTopHint)
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.setAttribute(Qt.WA_DeleteOnClose)
+        self.setWindowTitle(f"{AD} - {yazi('rehber')}")
+        self.setMouseTracking(True)
+        self.satirlar = yazi("r_satir")
+        self.resize(self.EN, 122 + self.SATIR * len(self.satirlar) + 104)
+        self.tut, self.ustunde = None, False
+        g = QApplication.primaryScreen().availableGeometry()
+        self.move(g.center() - self.rect().center())
+
+    def dugme(self):
+        return QRectF(self.EN / 2 - 85, self.height() - 62, 170, 38)
+
+    def closeEvent(self, olay):
+        if self.bitince:
+            self.bitince()
+        super().closeEvent(olay)
+
+    def keyPressEvent(self, olay):
+        if olay.key() in (Qt.Key_Escape, Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space):
+            self.close()
+
+    def mousePressEvent(self, olay):
+        if olay.button() == Qt.LeftButton and not self.dugme().contains(olay.position()):
+            self.tut = olay.globalPosition().toPoint() - self.pos()
+
+    def mouseMoveEvent(self, olay):
+        if self.tut is not None:
+            self.move(olay.globalPosition().toPoint() - self.tut)
+        self.ustunde = self.dugme().contains(olay.position())
+        self.setCursor(Qt.PointingHandCursor if self.ustunde else Qt.ArrowCursor)
+        self.update()
+
+    def mouseReleaseEvent(self, olay):
+        if self.tut is None and self.dugme().contains(olay.position()):
+            self.close()
+        self.tut = None
+
+    def paintEvent(self, _):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        zemin = QLinearGradient(0, 0, 0, self.height())
+        zemin.setColorAt(0, QColor("#1a2540"))
+        zemin.setColorAt(1, QColor("#0e1526"))
+        p.setBrush(zemin)
+        p.setPen(QPen(QColor(255, 209, 102, 120), 1.2))
+        p.drawRoundedRect(QRectF(1, 1, self.EN - 2, self.height() - 2), 20, 20)
+
+        def metin(kutu, yazi_, boy, renk, aile=None, kalin=False, hiza=Qt.AlignLeft):
+            f = QFont(self.font())
+            if aile:
+                f.setFamilies([aile, "Georgia"])
+            f.setPixelSize(boy)
+            f.setBold(kalin)
+            p.setFont(f)
+            p.setPen(QColor(renk))
+            p.drawText(kutu, hiza | Qt.AlignVCenter, yazi_)
+
+        metin(QRectF(0, 24, self.EN, 44), yazi("r_baslik"), 34, "#ffe7b0",
+              baslik_fontu(), hiza=Qt.AlignHCenter)
+        metin(QRectF(0, 70, self.EN, 24), yazi("r_alt"), 14, "#b9c6de",
+              hiza=Qt.AlignHCenter)
+        for i, (simge, baslik, aciklama) in enumerate(self.satirlar):
+            y = 112 + i * self.SATIR
+            p.setPen(QPen(QColor(255, 255, 255, 50), 1))
+            p.setBrush(QColor(255, 255, 255, 18))
+            p.drawEllipse(QPointF(56, y + 26), 20, 20)
+            p.save()
+            p.translate(56, y + 26)
+            p.scale(1.35, 1.35)
+            self.simge(p, simge)
+            p.restore()
+            metin(QRectF(92, y + 6, self.EN - 110, 20), baslik, 15, "#ffffff", kalin=True)
+            metin(QRectF(92, y + 27, self.EN - 110, 20), aciklama, 13, "#b9c6de")
+        metin(QRectF(20, self.height() - 100, self.EN - 40, 22), yazi("r_son"), 12,
+              "#ffd98a", hiza=Qt.AlignHCenter)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor("#ffd98a" if self.ustunde else "#f2c063"))
+        p.drawRoundedRect(self.dugme(), 19, 19)
+        metin(self.dugme(), yazi("r_tamam"), 15, "#1b2233", kalin=True,
+              hiza=Qt.AlignHCenter)
+
+    @staticmethod
+    def simge(p, ad):
+        beyaz = QColor("#f4f6ff")
+        if ad in ("gunes", "kalem"):
+            dugme_simgesi(p, ad)
+        elif ad == "fare":
+            p.setPen(QPen(QColor("#22283a"), .8))
+            p.setBrush(beyaz)
+            p.drawPolygon(QPolygonF([QPointF(x, y) for x, y in (
+                (-4, -7), (-4, 5.5), (-1.1, 2.9), (1, 7.4), (3, 6.5), (1.1, 2.2), (4.9, 1.9))]))
+        elif ad == "hediye":
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor("#d62839"))
+            p.drawRoundedRect(QRectF(-7, -3, 14, 10.5), 1.4, 1.4)
+            p.setBrush(QColor("#ffe08a"))
+            p.drawRect(QRectF(-1.3, -3, 2.6, 10.5))
+            p.setBrush(Qt.NoBrush)
+            p.setPen(QPen(QColor("#ffe08a"), 1.5))
+            p.drawEllipse(QPointF(-2.8, -5.2), 2.6, 1.9)
+            p.drawEllipse(QPointF(2.8, -5.2), 2.6, 1.9)
+        elif ad == "tasi":
+            p.setPen(QPen(beyaz, 1.5, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+            for _i in range(4):
+                p.drawLine(QPointF(0, 0), QPointF(0, -7.5))
+                p.drawLine(QPointF(0, -7.5), QPointF(-2.2, -5.2))
+                p.drawLine(QPointF(0, -7.5), QPointF(2.2, -5.2))
+                p.rotate(90)
+        else:                                  # farenin sağ tuşu
+            p.setPen(QPen(beyaz, 1.3))
+            p.setBrush(Qt.NoBrush)
+            p.drawRoundedRect(QRectF(-5, -7.5, 10, 15), 5, 5)
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor("#f2c063"))
+            yol = QPainterPath(QPointF(.8, -6.6))
+            yol.cubicTo(3.2, -6.4, 4.2, -4.6, 4.2, -1)
+            yol.lineTo(.8, -1)
+            yol.closeSubpath()
+            p.drawPath(yol)
+
+
 # --------------------------------------------------------------- Kar penceresi
 class Sus(QWidget):
     def __init__(self, demo=False):
@@ -1681,6 +2243,9 @@ class Sus(QWidget):
         self.kare.start()
         self.tara = QTimer(self, interval=8000, timeout=self.ikonlari_yenile)
         self.tara.start()
+        # Açılıştan, duruştan ve gösteriden sonra fazla belleği bırak
+        self.birak = QTimer(self, interval=5000, singleShot=True, timeout=bellegi_birak)
+        self.birak.start()
         self.saat = QTimer(self, interval=500, timeout=self.saate_bak)
         self.saat.start()
         if not demo and sys.platform == "win32":
@@ -1723,11 +2288,13 @@ class Sus(QWidget):
 
         self.bosta = bosta
         dur = (tasarruf or self.yogun or bosta or not self.gorunuyor_mu(u)) \
-            and not self.parti and self.agac.tutulan is None
+            and not self.parti and self.agac.tutulan is None and not self.agac.surpriz
         if dur and self.kare.isActive():
             self.kare.stop()
             self.tara.stop()
+            self.birak.start()                 # duruyorken RAM de tutma
         elif not dur and not self.kare.isActive():
+            self.birak.stop()
             self.kare.start()
             self.tara.start()
 
@@ -1779,6 +2346,7 @@ class Sus(QWidget):
     def kutlama_bitti(self):
         self.parti = None
         self.agac.agac.parti = False
+        self.birak.start()
 
     def zemin_kur(self):
         self.zemin = zemin_yuzeyi(self.width(), self.height())
@@ -1814,7 +2382,11 @@ class Sus(QWidget):
         if adlar - self.aranan:                # yeni ikon var: şekilleri öğren
             self.aranan |= adlar
             try:
-                self.sekiller = demo_sekilleri() if self.demo else ikon_sekilleri()
+                # Piksel başına 1 bit yeter: 256'lık ikon 64 yerine 8 KB
+                self.sekiller = {
+                    ad: a if a is None else (np.packbits(a > 90, axis=1), *a.shape)
+                    for ad, a in (demo_sekilleri() if self.demo
+                                  else ikon_sekilleri()).items()}
             except (OSError, AttributeError, ctypes.ArgumentError) as hata:
                 print("İkon şekilleri okunamadı, genel şekil kullanılacak:", hata)
         yeni = {}
@@ -1960,6 +2532,33 @@ class Sus(QWidget):
             p.drawEllipse(QPointF(k.x, k.y), k.r, k.r)
 
 
+def bellek():
+    """(şu an kullanılan RAM, en çok kullanılan RAM) MB olarak."""
+    if sys.platform != "win32":
+        return 0.0, 0.0
+    from ctypes import wintypes as w
+    k = ctypes.WinDLL("kernel32")
+    k.GetCurrentProcess.restype = w.HANDLE
+    k.K32GetProcessMemoryInfo.argtypes = [w.HANDLE, ctypes.c_void_p, w.DWORD]
+    b = (ctypes.c_size_t * 9)()                # ilk alan: boyut + sayfa hatası sayısı
+    ctypes.cast(b, ctypes.POINTER(w.DWORD))[0] = ctypes.sizeof(b)
+    k.K32GetProcessMemoryInfo(k.GetCurrentProcess(), b, ctypes.sizeof(b))
+    return round(b[2] / 2 ** 20, 1), round(b[1] / 2 ** 20, 1)
+
+
+def bellegi_birak():
+    """Açılışta ya da gösteride kullanılıp artık gerekmeyen belleği geri verir."""
+    gc.collect()
+    QPixmapCache.clear()
+    if sys.platform == "win32":
+        from ctypes import wintypes as w
+        k = ctypes.WinDLL("kernel32")
+        k.GetCurrentProcess.restype = w.HANDLE
+        k.SetProcessWorkingSetSize.argtypes = [w.HANDLE, ctypes.c_size_t, ctypes.c_size_t]
+        tam = ctypes.c_size_t(-1)
+        k.SetProcessWorkingSetSize(k.GetCurrentProcess(), tam, tam)
+
+
 def geri_plana_al(acik=True):
     """Windows'a "bu iş acil değil" de: önce diğer programlar çalışsın."""
     from ctypes import wintypes as w
@@ -1972,6 +2571,8 @@ def geri_plana_al(acik=True):
         k.SetProcessInformation.argtypes = [w.HANDLE, ctypes.c_int,
                                             ctypes.c_void_p, w.DWORD]
         k.SetProcessInformation(ben, 4, (w.ULONG * 3)(1, 1, int(acik)), 12)
+        # RAM daralırsa Windows önce bizden alsın (bellek önceliği: çok düşük)
+        k.SetProcessInformation(ben, 0, (w.ULONG * 1)(1), 4)
     except AttributeError:
         pass                                   # eski Windows
 
@@ -2083,6 +2684,29 @@ def kendini_dene():
     sus.agac.duzenle_degis()
     sus.agac.grab()
     sus.grab()
+    sus.agac.duzenle_degis()
+    for model in MODELLER:
+        sus.agac.agac.model_sec(model)
+        sus.agac.yeniden_ciz()
+        sus.agac.grab()
+    for tema in TEMALAR:
+        sus.agac.agac.tema_giydir(tema)
+    for h in [q[3] for q in sus.agac.agac.ekranda if not isinstance(q[3][3], str)]:
+        sus.agac.hediye_ac(h)
+        for _ in range(30):
+            sus.agac.ilerle(.04)
+        sus.agac.grab()
+    Rehber().grab()
+    sus.agac.surpriz = sus.agac.agac.acilan = None
+    sus.agac.agac.model_sec("klasik")
+    sonuc["ram_once"], sonuc["ram_en_cok"] = bellek()
+    bellegi_birak()
+    for _ in range(120):
+        sus.ilerle()
+        app.processEvents()
+    sonuc["ram_calisirken"] = bellek()[0]
+    bellegi_birak()
+    sonuc["ram_dururken"] = bellek()[0]
     sonuc["tamam"] = True
     metin = json.dumps(sonuc)
     if sys.stdout:
@@ -2105,6 +2729,7 @@ def main():
         if not PAKET and os.path.basename(sys.executable).lower() == "python.exe" and (
                 pythonw() != sys.executable):
             # Terminalden açıldı: arka planda yeniden başlat, terminali bırak
+            import subprocess
             subprocess.Popen([pythonw(), os.path.abspath(__file__), *sys.argv[1:]],
                              creationflags=0x00000008 | 0x00000200, close_fds=True)
             print("Tamam! Terminali kapatabilirsin. / You can close this terminal.")
@@ -2115,6 +2740,7 @@ def main():
         geri_plana_al()
 
     app = QApplication(sys.argv)
+    QPixmapCache.setCacheLimit(512)            # varsayılan 10 MB, bize gerekmez
     app.setApplicationName(AD)
     app.setQuitOnLastWindowClosed(demo)
     if not demo:
@@ -2161,16 +2787,60 @@ def main():
                  ("prova", lambda: sus.kutla(yila_kalan()[0], 5, prova=True))]
         if sys.platform == "win32" and not STORE:
             isler.append(("kisayol", lambda: kisayol_koy(simge)))
+
+        def liste(anahtar, on_ek, adlar, simdiki, sec):
+            """İçinden biri seçilen alt menü."""
+            alt = menu.addMenu(yazi(anahtar))
+            grup = QActionGroup(alt)
+            for ad in adlar:
+                e = grup.addAction(yazi(on_ek + ad))
+                e.setCheckable(True)
+                e.setData(ad)
+                e.triggered.connect(lambda _=False, a=ad: sec(a))
+                alt.addAction(e)
+
+            def tazele():
+                for e in grup.actions():
+                    e.setChecked(e.data() == simdiki())
+                    if e.data() == "benim":
+                        e.setVisible(sus.agac.tema == "benim" or bool(sus.agac.benim))
+            alt.aboutToShow.connect(tazele)
+
+        def rehber_ac():
+            if getattr(sus, "rehber", None):
+                sus.rehber.raise_()
+                return
+
+            def bitti():
+                sus.rehber = None
+                sus.birak.start()
+                if not sus.agac.rehber_goruldu:
+                    sus.agac.rehber_goruldu = True
+                    sus.agac.kaydet()
+            sus.rehber = Rehber(bitti)
+            sus.rehber.show()
+            sus.rehber.activateWindow()
+
+        def ilk_acilis():
+            if sys.platform == "win32":
+                kisayol_sor(simge)
+            if not sus.agac.rehber_goruldu and not prova:
+                rehber_ac()
+
+        liste("model", "m_", MODELLER, lambda: sus.agac.agac.model, sus.agac.model_sec)
+        liste("tema", "t_", (*TEMALAR, "benim"), lambda: sus.agac.tema, sus.agac.tema_sec)
+        menu.addSeparator()
+        isler.append(("rehber", rehber_ac))
         for anahtar, is_ in (*isler, ("cik", app.quit)):
             eylem = QAction(yazi(anahtar), menu)
             eylem.triggered.connect(lambda _=False, f=is_: f())
             menu.addAction(eylem)
+        sus.agac.menu = menu
         tepsi = QSystemTrayIcon(simge, app)
         tepsi.setToolTip(AD)
         tepsi.setContextMenu(menu)
         tepsi.show()
-        if sys.platform == "win32":
-            QTimer.singleShot(800, lambda: kisayol_sor(simge))
+        QTimer.singleShot(800, ilk_acilis)
     sys.exit(app.exec())
 
 

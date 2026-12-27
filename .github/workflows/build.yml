@@ -62,6 +62,9 @@ jobs:
           $p = Start-Process $exe -ArgumentList '--selftest' -WorkingDirectory $PWD -PassThru
           if (-not $p.WaitForExit(90000)) { $p.Kill(); throw 'app did not finish' }
           Get-Content selftest.json
+          # Shown on the run page: RAM in MB while running and while paused
+          $r = Get-Content selftest.json | ConvertFrom-Json
+          "::notice title=Memory (MB)::startup $($r.ram_once), running $($r.ram_calisirken), paused $($r.ram_dururken)"
 
       - name: Checksums
         shell: pwsh

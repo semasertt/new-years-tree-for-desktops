@@ -19,8 +19,10 @@ A slowly turning 3D tree for the Windows desktop, with snow that settles on the 
 - **Snow that fits your icons.** It follows the outline of each icon and slides off once it grows too deep.
 - **Countdown and fireworks.** The tree counts down to the New Year and marks midnight with a ten-second display.
 - **Personalization.** Recolor a single ornament or an entire set, resize the tree, and place it anywhere on the main screen.
+- **Tree styles and color themes.** Choose from five trees, including a tree of lights, and five ready-made palettes.
+- **Gifts that open.** Click a box to find a small surprise and a New Year wish.
 - **Snow or sunshine.** One click melts the snow, another brings it back.
-- **Considerate of your PC.** The animation pauses when the desktop is covered, when the processor is busy, after three idle minutes, and in battery saver mode.
+- **Considerate of your PC.** The animation pauses when the desktop is covered, when the processor is busy, after three idle minutes, and in battery saver mode. While paused, it hands most of its memory back to Windows.
 
 ## Installation
 
@@ -44,9 +46,11 @@ Hover over the tree to reveal its controls.
 | Decorate | Select the pencil, choose a color, then click an ornament |
 | Recolor a whole set | Select the pencil, choose a type on the right, then a color on the left |
 | Switch between snow and sun | Select the sun or snowflake |
+| Open a gift | Click a box under the tree |
+| Change the tree style or color theme | Right-click the tree |
 | Close | Select the cross |
 
-Right-click the tray icon for more options, including a preview of the fireworks.
+A short guide appears the first time you open the app. To see it again, or to preview the fireworks, right-click the tree or the tray icon.
 
 ## Security and privacy
 
