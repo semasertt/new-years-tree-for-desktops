@@ -21,7 +21,7 @@ from pathlib import Path
 
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # daha az bellek
 import numpy as np  # noqa: E402
-from PySide6.QtCore import QElapsedTimer, QLocale, QPointF, QRectF, QSharedMemory, Qt, QThread, QTimer
+from PySide6.QtCore import QElapsedTimer, QLocale, QPointF, QRectF, QSharedMemory, QStandardPaths, Qt, QThread, QTimer
 from PySide6.QtGui import (QAction, QColor, QFont, QFontDatabase, QFontMetricsF, QIcon, QImage, QLinearGradient,
                            QPainter, QPainterPath, QPen,
                            QPixmap, QPolygonF, QRadialGradient)
@@ -55,6 +55,7 @@ KUTLAMA_SURESI = 10       # gece yarısı havai fişekler kaç saniye sürsün
 BOSTA_DUR = 180           # bu kadar saniye dokunulmazsa dur
 # --------------------------------------------------------------------------
 
+IKON_PAY = 4              # öğenin üstüyle ikon resmi arası (100% ölçekte piksel)
 SUTUN = 3                 # birikme haritasının sütun genişliği (piksel)
 ESKI_KAYIT = Path.home() / ".yilbasi.json"
 KLASOR = Path(os.environ.get("APPDATA") or Path.home() / ".config") / "NewYearsTree"
@@ -414,7 +415,8 @@ class Yuzey:
         ust = [QPointF(self.sol + (i + .5) * self.adim, self.taban[i] - self.h[i])
                for i in range(n)]
         if self.ikon:                          # kar şapka gibi ikona sarılsın
-            alt = [QPointF(q.x(), self.taban[i] + .8 + self.h[i] * self.sarkma[i])
+            alt = [QPointF(q.x(), self.taban[i] + min(1.2, self.h[i])
+                           + self.h[i] * self.sarkma[i])
                    for i, q in enumerate(ust)]
         else:
             alt = [QPointF(0, self.taban[0] + 1), QPointF(self.sag, self.taban[-1] + 1)]
@@ -426,8 +428,10 @@ class Yuzey:
                 yol.quadTo(q1, (q1 + q2) / 2)
             yol.lineTo(liste[-1])
         yol.closeSubpath()
-        p.setPen(QColor(170, 195, 225, 170))
-        p.setBrush(QColor(250, 252, 255, 250))
+        p.setPen(Qt.NoPen)                     # altta ince mavi gölge, üstte kar
+        p.setBrush(QColor(120, 150, 190, 150))
+        p.drawPath(yol.translated(0, .9))
+        p.setBrush(QColor(250, 252, 255, 252))
         p.drawPath(yol)
 
 
@@ -477,7 +481,7 @@ def ikon_yuzeyleri(sol, ust, kenar, alfa):
         for i in range(m):
             egim = abs(t[min(m - 1, i + 1)] - t[max(0, i - 1)]) / (2 * adim)
             sinir.append(en_cok * math.sin(math.pi * (i + .5) / m) ** .45
-                         * max(.15, min(1, 1.25 - egim * .7)))   # dik yerde az
+                         * max(0, min(1, 1.3 - egim * .75)))   # dik yerde az
             # Çentik/girinti: iki yanı da daha yüksekse kar orada tutunur
             girinti = t[i] - max(min(t[:i + 1]), min(t[i:]))
             sinir[-1] += min(girinti, kenar * .2)
@@ -1800,7 +1804,8 @@ class Sus(QWidget):
                 print("İkonların yeri okunamadı:", hata)
                 self.hata_yazildi = True
             return []
-        return [(ad, x / oran - g.x(), y / oran - g.y(), kenar)
+        # Windows öğenin yerini verir, resim onun IKON_PAY kadar altında başlar
+        return [(ad, x / oran - g.x(), y / oran - g.y() + IKON_PAY, kenar)
                 for ad, x, y, kenar in ikonlar]
 
     def ikonlari_yenile(self):
@@ -1981,25 +1986,48 @@ PAKET = getattr(sys, "frozen", False)   # .exe olarak mı çalışıyoruz?
 STORE = "\\WindowsApps\\" in sys.executable and PAKET   # Store'dan mı kuruldu?
 
 
+def kisayol_yaz(yol, hedef, arguman, klasor, simge):
+    """Windows'un kendi arayüzüyle (IShellLink) .lnk dosyası yazar."""
+    from ctypes import wintypes as w
+    P, vp = ctypes.POINTER, ctypes.c_void_p
+    ole = ctypes.WinDLL("ole32")
+    ole.CoCreateInstance.argtypes = [vp, vp, w.DWORD, vp, P(vp)]
+    birak = com_metot(2)
+    link, dosya = vp(), vp()
+    if ole.CoCreateInstance(guid("00021401-0000-0000-C000-000000000046"), None, 1,
+                            guid("000214F9-0000-0000-C000-000000000046"),
+                            ctypes.byref(link)) != 0:
+        raise OSError("kısayol oluşturulamadı")
+    try:
+        metin = w.LPCWSTR
+        com_metot(20, metin)(link, hedef)
+        com_metot(11, metin)(link, arguman)
+        com_metot(9, metin)(link, klasor)
+        com_metot(17, metin, ctypes.c_int)(link, simge, 0)
+        if com_metot(0, vp, P(vp))(link, guid("0000010B-0000-0000-C000-000000000046"),
+                                   ctypes.byref(dosya)) != 0:
+            raise OSError("kısayol kaydedilemedi")
+        try:
+            if com_metot(6, metin, w.BOOL)(dosya, yol, True) != 0:
+                raise OSError("kısayol kaydedilemedi")
+        finally:
+            birak(dosya)
+    finally:
+        birak(link)
+
+
 def kisayol_koy(simge):
     """Masaüstüne aç/kapa kısayolu koyar."""
     dosya = "" if PAKET else os.path.abspath(__file__)
     hedef = sys.executable if PAKET else pythonw()
     simge.pixmap(64, 64).save(str(SIMGE), "ICO")
-    komut = """
-        $k = New-Object -ComObject WScript.Shell
-        $masa = [Environment]::GetFolderPath('Desktop')
-        $l = $k.CreateShortcut((Join-Path $masa 'New Years Tree.lnk'))
-        $l.TargetPath = $env:YB_HEDEF
-        if ($env:YB_DOSYA) { $l.Arguments = '"' + $env:YB_DOSYA + '"' }
-        $l.WorkingDirectory = Split-Path $env:YB_YER
-        $l.IconLocation = $env:YB_SIMGE
-        $l.Save()
-    """
-    subprocess.Popen(
-        ["powershell", "-NoProfile", "-Command", komut], creationflags=0x08000000,
-        env={**os.environ, "YB_HEDEF": hedef, "YB_SIMGE": str(SIMGE),
-             "YB_DOSYA": dosya, "YB_YER": dosya or hedef})
+    masa = QStandardPaths.writableLocation(QStandardPaths.DesktopLocation)
+    try:
+        kisayol_yaz(os.path.join(os.path.normpath(masa), "New Years Tree.lnk"), hedef,
+                    f'"{dosya}"' if dosya else "", os.path.dirname(dosya or hedef),
+                    str(SIMGE))
+    except OSError as hata:
+        print("Kısayol:", hata)
     KISAYOL.write_text(dosya or hedef, "utf-8")
 
 
@@ -2040,6 +2068,10 @@ def kendini_dene():
         sonuc["eslesen"] = sum(k[0] in sekiller for k in ikonlar)
         sus.guc_ayarla()
         sus.guc_ayarla()
+        deneme = os.path.abspath("selftest-ığş.lnk")
+        kisayol_yaz(deneme, sys.executable, '"a b"', os.getcwd(), sys.executable)
+        sonuc["kisayol"] = os.path.getsize(deneme) > 0
+        os.remove(deneme)
     for _ in range(60):
         sus.ilerle()
         app.processEvents()
@@ -2089,21 +2121,22 @@ def main():
         # Zaten açıksa ona "kapan" de: kısayol böylece aç/kapa düğmesi olur.
         # İki kopya 1 baytlık ortak bellekle haberleşir, ağ kullanılmaz.
         hat = QSharedMemory("new-years-tree")
-        if hat.attach():
-            hat.data()[0] = 1
-            hat.detach()
-            if not prova:
-                return
-            for _ in range(30):                # prova: öbürü kapansın, yerine geç
-                QThread.msleep(100)
-                if not hat.attach():
-                    break
+        for _ in range(30):
+            if hat.attach():
+                if hat.data() is not None:
+                    hat.data()[0] = 1
                 hat.detach()
-        hat.create(1)
-        hat.data()[0] = 0
-        dinle = QTimer(app, interval=300)
-        dinle.timeout.connect(lambda: hat.data()[0] == 1 and app.quit())
-        dinle.start()
+                if not prova:
+                    return
+            elif hat.create(1) and hat.data() is not None:
+                hat.data()[0] = 0
+                dinle = QTimer(app, interval=300)
+                dinle.timeout.connect(lambda: hat.data()[0] == 1 and app.quit())
+                dinle.start()
+                break
+            # Öbür kopya tam o anda açılıyor ya da kapanıyor: biraz bekle.
+            # Olmazsa ağaç yine açılır, sadece kısayolla kapanmaz.
+            QThread.msleep(100)
 
     sus = Sus(demo)
     if prova:
