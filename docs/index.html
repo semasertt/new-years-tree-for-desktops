@@ -80,6 +80,16 @@ footer{border-top:1px solid var(--line);padding:28px 0 44px;color:var(--mist);fo
 footer .wrap{display:flex;flex-wrap:wrap;gap:8px 28px}footer .wrap span:first-child{margin-right:auto}
 @media(max-width:860px){.stage,.intro,.row,.row.flip,.cols{grid-template-columns:1fr}.row.flip .pic{order:0}.hero{min-height:0}.stage{padding-top:22px}.tree{padding-bottom:34px}.cd{gap:18px}.num{font-size:1.6rem}.sky{min-height:660px;background:linear-gradient(0deg,var(--night) 24%,rgba(6,11,24,.5) 42%,transparent 60%,transparent 88%,var(--night)),url(midnight-full.jpg?v=2) 50.5% 0/auto 520px no-repeat}.screen{padding:5px;border-radius:11px}.wrap{width:calc(100% - 40px)}nav{gap:8px 20px;padding:14px 0}}
 @media(max-width:480px){.brand{font-size:1.0625rem}.brand i{display:none}}
+.try{margin-top:34px}.try p{font-size:.9375rem;color:var(--mist)}.opts{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.opt{width:60px;height:66px;padding:5px;border-radius:8px;border:1px solid var(--line);background:rgba(6,11,24,.5);cursor:pointer;display:grid;place-items:center;transition:border-color .2s}
+.opt img{width:48px;height:auto;display:block}.opt.dot{height:44px}.opt i{width:24px;height:24px;border-radius:50%}
+.opt:hover{border-color:rgba(240,207,142,.6)}.opt[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.try .now{margin-top:12px;color:var(--fur)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.styles{padding-bottom:0}.trees{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.trees figure{text-align:center}.trees img{width:100%;height:auto;display:block}
+.trees figcaption{margin-top:14px;font-size:.9375rem;color:var(--mist);line-height:1.45}.trees strong{display:block;color:var(--fur);font-weight:600;font-size:1.0625rem}
+@media(max-width:860px){.trees{grid-template-columns:repeat(5,min(62vw,250px));overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:14px;margin-inline:-20px;padding-inline:20px}.trees figure{scroll-snap-align:center}}
 </style>
 </head>
 <body>
@@ -93,10 +103,16 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 28px}footer .wrap span:first-ch
   <div class="wrap stage">
     <div>
       <h1><span data-l="en">A New Year's tree for your desktop</span><span data-l="tr">Masaüstünüz için yılbaşı ağacı</span></h1>
-      <p class="lead"><span data-l="en">A slowly turning 3D tree, soft lights, and snow that settles on the outline of your icons.</span><span data-l="tr">Ağır ağır dönen 3D bir ağaç, yumuşak ışıklar ve ikonlarınızın hatlarına yerleşen kar.</span></p>
+      <p class="lead"><span data-l="en">A slowly turning 3D tree, soft lights, and snow that settles on the outline of your icons.</span><span data-l="tr">Masaüstünüzde dönen 3D bir ağaç, yumuşak ışıklar ve ikonlarınızın üstünde biriken kar.</span></p>
       <div class="cd" id="cd" role="timer" hidden></div>
       <a class="btn" data-snow href="https://github.com/semasertt/new-years-tree-for-desktops/releases/latest/download/NewYearsTree-Setup.exe"><span data-l="en">Download for Windows</span><span data-l="tr">Windows için indir</span></a>
       <p class="under"><span data-l="en">Free and open source, for Windows 10 and 11</span><span data-l="tr">Windows 10 ve 11 için ücretsiz ve açık kaynaklı</span></p>
+      <div class="try" id="try">
+        <p><span data-l="en">Try a tree style and a color theme</span><span data-l="tr">Bir ağaç modeli ve renk teması deneyin</span></p>
+        <div class="opts" role="group" aria-label="Tree style"><button type="button" class="opt" data-style="classic" aria-pressed="true"><img src="trees/classic.webp" alt="" width="50" height="55"><span class="vh"><span data-l="en">Classic</span><span data-l="tr">Klasik</span></span></button><button type="button" class="opt" data-style="snowy" aria-pressed="false"><img src="trees/snowy.webp" alt="" width="50" height="55"><span class="vh"><span data-l="en">Snowy</span><span data-l="tr">Karlı</span></span></button><button type="button" class="opt" data-style="white" aria-pressed="false"><img src="trees/white.webp" alt="" width="50" height="55"><span class="vh"><span data-l="en">White</span><span data-l="tr">Beyaz</span></span></button><button type="button" class="opt" data-style="midnight" aria-pressed="false"><img src="trees/midnight.webp" alt="" width="50" height="55"><span class="vh"><span data-l="en">Midnight blue</span><span data-l="tr">Gece mavisi</span></span></button><button type="button" class="opt" data-style="lights" aria-pressed="false"><img src="trees/lights.webp" alt="" width="50" height="55"><span class="vh"><span data-l="en">Tree of lights</span><span data-l="tr">Işıktan ağaç</span></span></button></div>
+        <div class="opts" role="group" aria-label="Color theme"><button type="button" class="opt dot" data-theme="colorful" aria-pressed="true"><i style="background:conic-gradient(#ff4d4d 0 33.3%,#ffd24d 0 66.6%,#4dc3ff 0)"></i><span class="vh"><span data-l="en">Colorful</span><span data-l="tr">Rengârenk</span></span></button><button type="button" class="opt dot" data-theme="red" aria-pressed="false"><i style="background:conic-gradient(#c1121f 0 33.3%,#ffc53d 0 66.6%,#8f0d18 0)"></i><span class="vh"><span data-l="en">Red and gold</span><span data-l="tr">Kırmızı ve altın</span></span></button><button type="button" class="opt dot" data-theme="ice" aria-pressed="false"><i style="background:conic-gradient(#4aa8ff 0 33.3%,#ffffff 0 66.6%,#24589c 0)"></i><span class="vh"><span data-l="en">Icy blue</span><span data-l="tr">Buz mavisi</span></span></button><button type="button" class="opt dot" data-theme="gold" aria-pressed="false"><i style="background:conic-gradient(#f0b429 0 33.3%,#fff6e0 0 66.6%,#c98f1b 0)"></i><span class="vh"><span data-l="en">Gold and white</span><span data-l="tr">Altın ve beyaz</span></span></button><button type="button" class="opt dot" data-theme="candy" aria-pressed="false"><i style="background:conic-gradient(#ff5fa2 0 33.3%,#ffffff 0 66.6%,#c9a7ff 0)"></i><span class="vh"><span data-l="en">Candy pink</span><span data-l="tr">Şeker pembesi</span></span></button></div>
+        <p class="now" id="now" aria-live="polite"></p>
+      </div>
     </div>
     <div class="tree">
       <canvas id="tree" role="img" aria-label="3D tree with gingerbread figures, bows and gifts"></canvas>
@@ -106,6 +122,16 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 28px}footer .wrap span:first-ch
 </header>
 
 <main>
+<section class="styles"><div class="wrap">
+  <div class="intro"><h2><span data-l="en">Right-click the tree, change its look</span><span data-l="tr">Ağaca sağ tıklayın, görünümünü değiştirin</span></h2><p><span data-l="en">Five tree styles and five color themes are ready to mix. Pick one from the menu and the whole tree is redecorated at once.</span><span data-l="tr">Beş ağaç modelini beş renk temasıyla dilediğiniz gibi eşleştirin. Menüden seçtiğiniz anda ağaç baştan aşağı süslenir.</span></p></div>
+  <div class="trees" tabindex="0" role="group" aria-label="Tree styles">
+    <figure><img src="trees/classic.webp" alt="Classic tree" width="520" height="568"><figcaption><strong><span data-l="en">Classic</span><span data-l="tr">Klasik</span></strong><span data-l="en">Colorful</span><span data-l="tr">Rengârenk</span></figcaption></figure>
+    <figure><img src="trees/snowy.webp" alt="Snowy tree" width="520" height="568"><figcaption><strong><span data-l="en">Snowy</span><span data-l="tr">Karlı</span></strong><span data-l="en">Red and gold</span><span data-l="tr">Kırmızı ve altın</span></figcaption></figure>
+    <figure><img src="trees/white.webp" alt="White tree" width="520" height="568"><figcaption><strong><span data-l="en">White</span><span data-l="tr">Beyaz</span></strong><span data-l="en">Icy blue</span><span data-l="tr">Buz mavisi</span></figcaption></figure>
+    <figure><img src="trees/midnight.webp" alt="Midnight blue tree" width="520" height="568"><figcaption><strong><span data-l="en">Midnight blue</span><span data-l="tr">Gece mavisi</span></strong><span data-l="en">Gold and white</span><span data-l="tr">Altın ve beyaz</span></figcaption></figure>
+    <figure><img src="trees/lights.webp" alt="Tree of lights tree" width="520" height="568"><figcaption><strong><span data-l="en">Tree of lights</span><span data-l="tr">Işıktan ağaç</span></strong><span data-l="en">Candy pink</span><span data-l="tr">Şeker pembesi</span></figcaption></figure>
+  </div>
+</div></section>
 <section><div class="wrap">
   <div class="intro"><h2><span data-l="en">From snowfall to sunshine</span><span data-l="tr">Kardan güneşe</span></h2><p><span data-l="en">When enough snow has gathered, let the sun out and it melts within five seconds. Move the divider to see both.</span><span data-l="tr">Yeterince kar biriktiğinde güneşi açın, kar beş saniyede erisin. İki hâlini görmek için ortadaki çizgiyi kaydırın.</span></p></div>
   <div class="screen"><div class="view" id="view">
@@ -119,7 +145,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 28px}footer .wrap span:first-ch
 
 <section><div class="wrap">
   <div class="row"><div class="pic"><img src="icons.jpg" alt="Icons covered with snow" loading="lazy"></div><div><h2><span data-l="en">Snow that knows your icons</span><span data-l="tr">İkonlarınızı tanıyan kar</span></h2><p><span data-l="en">Snow follows the outline of every icon, gathers in its hollows and slides off once it grows too deep.</span><span data-l="tr">Kar her ikonun hattını izler, girintilerinde birikir ve fazlası kenarlardan dökülür.</span></p></div></div>
-  <div class="row flip"><div class="pic"><img src="decorate.jpg" alt="The tree in decorating mode" loading="lazy"></div><div><h2><span data-l="en">Decorated by you</span><span data-l="tr">Süslemesi size ait</span></h2><p><span data-l="en">Recolor a single ornament or an entire set. Resize the tree with the mouse wheel and place it wherever you like.</span><span data-l="tr">Süsleri tek tek ya da topluca renklendirin. Ağacı fare tekerleğiyle boyutlandırın, dilediğiniz yere yerleştirin.</span></p></div></div>
+  <div class="row flip"><div class="pic"><img src="decorate.jpg" alt="The tree in decorating mode" loading="lazy"></div><div><h2><span data-l="en">Decorated by you</span><span data-l="tr">Süslemesi size ait</span></h2><p><span data-l="en">Recolor a single ornament or an entire set. Resize the tree with the mouse wheel and place it wherever you like. Click a gift under the tree to find a small surprise.</span><span data-l="tr">Süsleri tek tek ya da topluca renklendirin. Ağacı fare tekerleğiyle boyutlandırın, dilediğiniz yere yerleştirin. Altındaki hediyelere tıklayın, içlerinden küçük sürprizler çıksın.</span></p></div></div>
 </div></section>
 
 <section class="lake"><div class="wrap cols">
@@ -147,18 +173,19 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 28px}footer .wrap span:first-ch
 </main>
 <footer><div class="wrap"><span><span data-l="en">Designed and developed by</span><span data-l="tr">Tasarım ve geliştirme:</span> <a href="https://github.com/semasertt">Sema Sert</a></span><a href="https://github.com/semasertt/new-years-tree-for-desktops"><span data-l="en">Source code</span><span data-l="tr">Kaynak kodu</span></a><a href="privacy.html"><span data-l="en">Privacy</span><span data-l="tr">Gizlilik</span></a><a href="https://github.com/semasertt/new-years-tree-for-desktops/blob/main/LICENSE"><span data-l="en">MIT License</span><span data-l="tr">MIT lisansı</span></a></div></footer>
 
-<script src="tree.js"></script>
+<script src="tree.js?v=3"></script>
 <script>
 const $=q=>document.querySelector(q),html=document.documentElement,calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let sunny=false,total=0;
 function labels(){const tr=html.lang==='tr';$('#lang').textContent=tr?'English':'Türkçe';$('#lang').lang=tr?'en':'tr';$('#count').textContent=total?`${total.toLocaleString(html.lang)} ${tr?'indirme':total>1?'downloads':'download'}`:'';$('#sky').textContent=sunny?(tr?'Karı geri getir':'Bring back the snow'):(tr?'Güneşi aç':'Let the sun out')}
+function look(){$('#now').textContent=[...document.querySelectorAll('.opt[aria-pressed=true]')].map(b=>b.querySelector(`[data-l=${html.lang}]`).textContent).join(' · ')}
 function countdown(){const n=new Date,y=n.getFullYear()+1,el=$('#cd');el.hidden=n.getMonth()!==11;if(el.hidden)return;
  const s=Math.ceil((new Date(y,0,1)-n)/1000),tr=html.lang==='tr',v=[s/86400|0,s%86400/3600|0,s%3600/60|0,s%60],u=tr?['gün','saat','dakika','saniye']:['days','hours','min','sec'];
  el.innerHTML=v.map((x,i)=>`<div><span class="num">${String(x).padStart(i?2:1,'0')}</span>${u[i]}</div>`).join('')}
 setInterval(countdown,1000);
 let saved;try{saved=localStorage.getItem('lang')}catch{}
 html.lang=saved||((navigator.language||'').startsWith('tr')?'tr':'en');
-$('#lang').onclick=()=>{html.lang=html.lang==='tr'?'en':'tr';try{localStorage.setItem('lang',html.lang)}catch{}labels();countdown();layout()};
+$('#lang').onclick=()=>{html.lang=html.lang==='tr'?'en':'tr';try{localStorage.setItem('lang',html.lang)}catch{}labels();look();countdown();layout()};
 $('#sky').onclick=()=>{sunny=!sunny;labels()};labels();countdown();
 // Download count, straight from GitHub. Hidden until there is one.
 fetch('https://api.github.com/repos/semasertt/new-years-tree-for-desktops/releases?per_page=100').then(r=>r.ok?r.json():[]).then(l=>{total=l.flatMap(r=>r.assets).reduce((n,a)=>n+a.download_count,0);labels()}).catch(()=>{});
@@ -168,6 +195,7 @@ const tree=$('#tree'),pine=createTree(tree);
 let ang=.55,vel=0,drag=null,cost=0,skip=0;
 function sizeTree(){pine.resize(tree.clientWidth);drawTree()}
 function drawTree(){const a=performance.now();pine.draw(ang,t);cost=cost*.9+(performance.now()-a)*.1}
+document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{b.parentNode.querySelectorAll('.opt').forEach(o=>o.setAttribute('aria-pressed',o===b));b.dataset.style?pine.setStyle(b.dataset.style):pine.setTheme(b.dataset.theme);look();drawTree()});look();
 tree.onpointerdown=e=>{drag=e.clientX;tree.setPointerCapture(e.pointerId)};
 tree.onpointermove=e=>{if(drag===null)return;const d=(e.clientX-drag)*.0115;drag=e.clientX;ang+=d;vel=d};
 tree.onpointerup=tree.onpointercancel=()=>drag=null;

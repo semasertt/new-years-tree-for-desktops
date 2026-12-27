@@ -15,26 +15,61 @@ const reach = t => (.37 * (1 - t) ** .9 + .012) * (1.10 - .24 * ((t * 6.5) % 1))
 // ---- needles as a point cloud
 const BRANCHES = 2100, NEEDLES = 14, DOTS = 6, CORE = 26000;
 const COUNT = BRANCHES * NEEDLES * DOTS + CORE;
-const P = new Float32Array(COUNT * 3), C = new Float32Array(COUNT * 3);
-let n = 0;
-function dot(x, y, z, r, g, b) { P[n] = x; P[n + 1] = y; P[n + 2] = z; C[n] = r; C[n + 1] = g; C[n + 2] = b; n += 3; }
-for (let i = 0; i < CORE; i++) {
-  const t = 1 - sqrt(rnd()), a = rnd() * TAU, r = reach(t) * .62;
-  dot(cos(a) * r, .11 + .80 * t, sin(a) * r, 8, 40, 20);
-}
-for (let i = 0; i < BRANCHES; i++) {
-  const t = 1 - sqrt(rnd()), a = i * GOLDEN, len = reach(t) * uni(.85, 1.08), ca = cos(a), sa = sin(a);
-  for (let j = 0; j < NEEDLES; j++) {
-    const k = uni(.35, 1), dx = gauss() * .017, dy = gauss() * .017, dz = gauss() * .017;
-    const y = .13 + .80 * t - .16 * len * k * k, light = min(1, ((k - .35) / .65) ** 1.5 * uni(.6, 1.15));
-    const snow = rnd() < .07 * k * 1.5;
-    for (let d = 0; d < DOTS; d++) {
-      const u = d / (DOTS - 1), r = len * k + u * .014;
-      if (snow) dot(ca * r + dx * u, y + dy * u, sa * r + dz * u, 226, 238, 250);
-      else dot(ca * r + dx * u, y + dy * u, sa * r + dz * u, 9 + 66 * light, 50 + 146 * light, 24 + 50 * light);
+const NP = new Float32Array(COUNT * 3), NC = new Float32Array(COUNT * 3);
+const traits = new Float32Array(BRANCHES * NEEDLES * 3);    // per needle: brightness, place on the branch, chance of snow
+let P = NP, C = NC, count = COUNT, style = 'classic';
+{
+  let n = 0, w = 0;
+  const dot = (x, y, z) => { NP[n++] = x; NP[n++] = y; NP[n++] = z; };
+  for (let i = 0; i < CORE; i++) {
+    const t = 1 - sqrt(rnd()), a = rnd() * TAU, r = reach(t) * .62;
+    dot(cos(a) * r, .11 + .80 * t, sin(a) * r);
+  }
+  for (let i = 0; i < BRANCHES; i++) {
+    const t = 1 - sqrt(rnd()), a = i * GOLDEN, len = reach(t) * uni(.85, 1.08), ca = cos(a), sa = sin(a);
+    for (let j = 0; j < NEEDLES; j++) {
+      const k = uni(.35, 1), dx = gauss() * .017, dy = gauss() * .017, dz = gauss() * .017;
+      const y = .13 + .80 * t - .16 * len * k * k;
+      traits[w++] = min(1, ((k - .35) / .65) ** 1.5 * uni(.6, 1.15)); traits[w++] = k; traits[w++] = rnd();
+      for (let d = 0; d < DOTS; d++) {
+        const u = d / (DOTS - 1), r = len * k + u * .014;
+        dot(ca * r + dx * u, y + dy * u, sa * r + dz * u);
+      }
     }
   }
 }
+// Tree styles: dark and bright needle color, core color, snow on a needle at k
+const STYLES = {
+  classic: [[9, 50, 24], [75, 196, 74], [8, 40, 20], k => .07 * k * 1.5],
+  snowy: [[12, 54, 32], [80, 176, 98], [8, 40, 24], k => .85 * k ** 2.2],
+  white: [[128, 146, 176], [246, 249, 255], [96, 112, 142], () => 0],
+  midnight: [[10, 26, 74], [82, 138, 242], [8, 18, 48], k => .15 * k],
+  lights: null,                              // no needles, only strings of light
+};
+let strings;
+function lightStrings() {
+  const N = 2 * 26000 + 5000, p = new Float32Array(N * 3), c = new Float32Array(N * 3); let n = 0;
+  for (const [turn, color, amount] of [[0, [255, 214, 120], 26000], [.5, [255, 240, 205], 26000], [null, [255, 226, 160], 5000]])
+    for (let i = 0; i < amount; i++) {
+      const t = 1 - sqrt(rnd()), loose = turn === null, a = loose ? rnd() * TAU : (t * 7.5 + turn) * TAU;
+      const r = (.36 * (1 - t) ** .95 + .008) * (loose ? uni(.3, 1.04) : 1), l = uni(.72, 1);
+      p.set([cos(a) * r + gauss() * .0028, .10 + .83 * t + gauss() * .0028, sin(a) * r + gauss() * .0028], n);
+      c.set([color[0] * l, color[1] * l, color[2] * l], n); n += 3;
+    }
+  return [p, c, N];
+}
+function setStyle(name) {
+  style = name;
+  if (!STYLES[name]) { [P, C, count] = strings || (strings = lightStrings()); return; }
+  P = NP; C = NC; count = COUNT;
+  const [dark, bright, core, snow] = STYLES[name]; let n = 0;
+  while (n < CORE * 3) { C[n++] = core[0]; C[n++] = core[1]; C[n++] = core[2]; }
+  for (let w = 0; w < traits.length; w += 3) {
+    const l = traits[w], q = traits[w + 2] < snow(traits[w + 1]) ? [226, 238, 250] : dark.map((v, i) => v + (bright[i] - v) * l);
+    for (let d = 0; d < DOTS; d++) { C[n++] = q[0]; C[n++] = q[1]; C[n++] = q[2]; }
+  }
+}
+setStyle('classic');
 
 // ---- ornaments
 const COLORS = ['#ff4d4d', '#ffd24d', '#4dc3ff', '#ff7ad9', '#7dff8a'];
@@ -49,6 +84,21 @@ for (let i = 0; i < 120; i++) {
 const gifts = [[.3, .27, .105, .10, '#d62839', '#ffe08a'], [1.15, .30, .085, .075, '#2f6fde', '#f4f6ff'],
   [2.75, .27, .10, .12, '#f29f05', '#c1121f'], [3.6, .28, .11, .085, '#7b3fe4', '#ffd6f5'],
   [4.4, .27, .09, .11, '#12a594', '#fff1b8'], [5.3, .28, .105, .085, '#e64593', '#ffffff']];
+// Color themes: ornaments, bows, skirt, gift boxes, gift ribbons
+const THEMES = {
+  colorful: [COLORS, '#e11d2e', '#c1121f', gifts.map(q => q[4]), gifts.map(q => q[5])],
+  red: [['#d90429', '#ffc53d', '#ef233c', '#ffe3a3'], '#c1121f', '#a30f1c', ['#c1121f', '#e0a526', '#8f0d18', '#f1d08a', '#c1121f', '#e0a526'], ['#ffe08a', '#a30f1c']],
+  ice: [['#9bdcff', '#ffffff', '#4aa8ff', '#cfe9ff'], '#5bb5f5', '#24589c', ['#2f7fd6', '#dcefff', '#5bb5f5', '#24589c', '#a9d8fa', '#3d6fb8'], ['#ffffff', '#5bb5f5']],
+  gold: [['#ffcf5c', '#fff6e0', '#f0b429', '#ffe7a8'], '#e0a526', '#f3e7cf', ['#e0a526', '#fff3d6', '#c98f1b', '#f7dfa5', '#e0a526', '#fff3d6'], ['#fffaf0', '#e0a526']],
+  candy: [['#ff8fc4', '#ffffff', '#ff5fa2', '#c9a7ff'], '#ff6fb5', '#e0508f', ['#ff6fb5', '#b48cff', '#ffc2de', '#ff8fa3', '#9ad8ff', '#ff6fb5'], ['#ffffff']],
+};
+let cloth = '#c1121f';
+function setTheme(name) {
+  const [set, bows, skirt, boxes, ribbons] = THEMES[name], pick = random(11);
+  cloth = skirt;
+  for (const q of items) { const c = set[floor(pick() * set.length)]; q.color = q.type === 'bow' ? bows : q.type === 'cookie' ? set[0] : c; }
+  gifts.forEach((q, i) => { q[4] = boxes[i]; q[5] = ribbons[i % ribbons.length]; });
+}
 const BEAR = 1.95;
 const sparks = Array.from({ length: 16 }, () => [uni(.03, .97), uni(.03, .8), uni(0, 6), uni(.010, .020)]);
 
@@ -76,13 +126,14 @@ window.createTree = canvas => {
   function needles(ca, sa) {
     pixels.fill(0); depth.fill(-9);
     const size = W > 900 ? 2 : 1, hw = W / 2, base = H - S * .105;
-    for (let q = 0; q < COUNT * 3; q += 3) {
+    const lit = style === 'lights';
+    for (let q = 0; q < count * 3; q += 3) {
       const x = P[q], y = P[q + 1], z = P[q + 2], x1 = x * ca + z * sa, z1 = z * ca - x * sa;
       const z2 = y * ST + z1 * CT, k = 1 + z2 * .22;
       const px = hw + x1 * k * S | 0, py = base - (y * CT - z1 * ST) * k * .98 * S | 0;
       if (px < 0 || py < 0 || px >= W - size || py >= H - size) continue;
       const at = py * W + px;
-      let l = .84 + z2 - x1 * .5; l = l < .34 ? .34 : l > 1.32 ? 1.32 : l;
+      let l = .84 + z2 - x1 * .5; l = lit ? min(1.05, max(.45, .85 + z2 * .6)) : l < .34 ? .34 : l > 1.32 ? 1.32 : l;
       const r = min(255, C[q] * l), gr = min(255, C[q + 1] * l), b = min(255, C[q + 2] * l);
       const v = 0xFF000000 | b << 16 | gr << 8 | r;
       for (let j = 0; j <= size - 1; j++) for (let i = 0; i <= size - 1; i++) {
@@ -111,8 +162,8 @@ window.createTree = canvas => {
     g.lineJoin = 'round'; g.save(); g.translate(0, S * .007); poly(edge); g.lineWidth = S * .036; g.strokeStyle = '#c9d5e3'; g.stroke(); g.restore();
     poly(edge); g.lineWidth = S * .028; g.strokeStyle = '#fff'; g.stroke();
     const f = g.createRadialGradient(mid[0], mid[1], 0, mid[0], mid[1], S * .46);
-    f.addColorStop(0, '#7d0b15'); f.addColorStop(1, '#cb1726'); g.fillStyle = f; g.fill();
-    g.fillStyle = 'rgba(90,4,14,.42)';
+    f.addColorStop(0, dim(cloth, .65)); f.addColorStop(1, lift(cloth, .05)); g.fillStyle = f; g.fill();
+    g.fillStyle = css(parse(cloth).map(v => v * .45), .42);
     for (let i = 0; i < 14; i++) { poly([mid, edge[(i * 12 + 4) % 168], edge[(i * 12 + 6) % 168], edge[(i * 12 + 8) % 168]]); g.fill(); }
     poly(ring(.375, .012)); g.lineWidth = max(1, S * .0045); g.strokeStyle = '#f3cd78'; g.stroke();
   }
@@ -184,7 +235,7 @@ window.createTree = canvas => {
     const ca = cos(angle), sa = sin(angle); g.globalAlpha = 1; g.clearRect(0, 0, W, H);
     skirt(ca, sa);
     const [bx, by] = project(0, 0, 0, ca, sa), f = g.createLinearGradient(bx - S * .032, 0, bx + S * .032, 0);
-    f.addColorStop(0, '#7a4d2e'); f.addColorStop(1, '#3b2212'); g.fillStyle = f; g.fillRect(bx - S * .032, by - S * .2, S * .064, S * .21);
+    f.addColorStop(0, '#7a4d2e'); f.addColorStop(1, '#3b2212'); g.fillStyle = f; if (style !== 'lights') g.fillRect(bx - S * .032, by - S * .2, S * .064, S * .21);
     const ground = gifts.map(q => [project(cos(q[0]) * q[1], 0, sin(q[0]) * q[1], ca, sa)[2], () => gift(q, ca, sa)]);
     ground.push([project(cos(BEAR) * .31, 0, sin(BEAR) * .31, ca, sa)[2], () => bear(ca, sa)]); ground.sort((a, b) => a[0] - b[0]);
     for (const [z, paint] of ground) if (z < 0) paint();
@@ -212,6 +263,6 @@ window.createTree = canvas => {
       poly(Array.from({ length: 8 }, (_, i) => [x * W + sin(i * PI / 4) * (i % 2 ? r * .2 : r), y * H - cos(i * PI / 4) * (i % 2 ? r * .2 : r)])); g.fill();
     }
   }
-  return { resize, draw };
+  return { resize, draw, setStyle, setTheme };
 };
 })();
