@@ -79,5 +79,8 @@ jobs:
         run: |
           printf '%s\n\n' "Test build for macOS 12 and later. Not notarized: the first time, open it from System Settings > Privacy & Security > Open Anyway." 'SHA-256' > notes.md
           (cd out && find . -name '*.dmg' -exec sha256sum {} + | awk '{print "- `" $2 "`: `" $1 "`"}') >> notes.md
+          # One zip for the screenshots and logs; GitHub refuses empty files
+          (cd out && [ -d shots ] && zip -qr mac-test-results.zip shots && rm -r shots) || true
+          ls -laR out
           gh release delete mac-beta --yes --cleanup-tag || true
           gh release create mac-beta $(find out -type f) --target "$GITHUB_SHA" --prerelease --title "Mac beta" --notes-file notes.md

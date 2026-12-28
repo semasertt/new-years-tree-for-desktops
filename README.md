@@ -11,7 +11,7 @@ A slowly turning 3D tree for the Windows desktop, with snow that settles on the 
 
 ![Windows desktop with the tree and snow-covered icons](docs/screenshot.jpg)
 
-**[Download for Windows](https://github.com/semasertt/new-years-tree-for-desktops/releases/latest/download/NewYearsTree-Setup.exe)** | **[Website](https://semasertt.github.io/new-years-tree-for-desktops/)**
+**[Download for Windows](https://github.com/semasertt/new-years-tree-for-desktops/releases/latest/download/NewYearsTree-Setup.exe)** | **[Microsoft Store](https://apps.microsoft.com/detail/9NDZ8JZNCLW1)** | **[Website](https://semasertt.github.io/new-years-tree-for-desktops/)**
 
 ## Features
 

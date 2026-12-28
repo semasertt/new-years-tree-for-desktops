@@ -11,7 +11,7 @@ Windows masaüstünüz için kendi etrafında dönen 3D bir yılbaşı ağacı. 
 
 ![Ağaç ve karla kaplı ikonlarla Windows masaüstü](docs/screenshot.jpg)
 
-**[Windows için indirin](https://github.com/semasertt/new-years-tree-for-desktops/releases/latest/download/NewYearsTree-Setup.exe)** | **[Web sitesi](https://semasertt.github.io/new-years-tree-for-desktops/)**
+**[Windows için indirin](https://github.com/semasertt/new-years-tree-for-desktops/releases/latest/download/NewYearsTree-Setup.exe)** | **[Microsoft Store](https://apps.microsoft.com/detail/9NDZ8JZNCLW1)** | **[Web sitesi](https://semasertt.github.io/new-years-tree-for-desktops/)**
 
 ## Özellikler
 

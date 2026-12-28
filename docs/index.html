@@ -90,6 +90,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 28px}footer .wrap span:first-ch
 .trees figure{text-align:center}.trees img{width:100%;height:auto;display:block}
 .trees figcaption{margin-top:14px;font-size:.9375rem;color:var(--mist);line-height:1.45}.trees strong{display:block;color:var(--fur);font-weight:600;font-size:1.0625rem}
 @media(max-width:860px){.trees{grid-template-columns:repeat(5,min(62vw,250px));overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:14px;margin-inline:-20px;padding-inline:20px}.trees figure{scroll-snap-align:center}}
+.btn:not(.alt){margin-right:8px}
+.btn.alt{background:none;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor;margin-top:10px}
 </style>
 </head>
 <body>
@@ -105,7 +107,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 28px}footer .wrap span:first-ch
       <h1><span data-l="en">A New Year's tree for your desktop</span><span data-l="tr">Masaüstünüz için yılbaşı ağacı</span></h1>
       <p class="lead"><span data-l="en">A slowly turning 3D tree, soft lights, and snow that settles on the outline of your icons.</span><span data-l="tr">Masaüstünüzde dönen 3D bir ağaç, yumuşak ışıklar ve ikonlarınızın üstünde biriken kar.</span></p>
       <div class="cd" id="cd" role="timer" hidden></div>
-      <a class="btn" data-snow href="https://github.com/semasertt/new-years-tree-for-desktops/releases/latest/download/NewYearsTree-Setup.exe"><span data-l="en">Download for Windows</span><span data-l="tr">Windows için indir</span></a>
+      <a class="btn" data-snow href="https://github.com/semasertt/new-years-tree-for-desktops/releases/latest/download/NewYearsTree-Setup.exe"><span data-l="en">Download for Windows</span><span data-l="tr">Windows için indir</span></a> <a class="btn alt" href="https://apps.microsoft.com/detail/9NDZ8JZNCLW1">Microsoft Store</a>
       <p class="under"><span data-l="en">Free and open source, for Windows 10 and 11</span><span data-l="tr">Windows 10 ve 11 için ücretsiz ve açık kaynaklı</span></p>
       <div class="try" id="try">
         <p><span data-l="en">Try a tree style and a color theme</span><span data-l="tr">Bir ağaç modeli ve renk teması deneyin</span></p>
@@ -162,13 +164,13 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 28px}footer .wrap span:first-ch
     <dl>
       <div><dt><span data-l="en">Works offline</span><span data-l="tr">Çevrimdışı çalışır</span></dt><dd><span data-l="en">No data is collected, and no administrator rights are required.</span><span data-l="tr">Veri toplamaz, yönetici izni istemez.</span></dd></div>
       <div><dt><span data-l="en">Light on your PC</span><span data-l="tr">Bilgisayarınızı yormaz</span></dt><dd><span data-l="en">The animation pauses when the desktop is covered, the processor is busy or battery saver is on.</span><span data-l="tr">Masaüstü kaplıyken, işlemci yoğunken ve pil tasarrufu açıkken animasyon duraklar.</span></dd></div>
-      <div><dt><span data-l="en">Not code-signed yet</span><span data-l="tr">Henüz dijital imzası yok</span></dt><dd><span data-l="en">Windows may display a “Windows protected your PC” message. You can verify your download with the SHA-256 checksum published with each release.</span><span data-l="tr">Windows, “Windows bilgisayarınızı korudu” uyarısını gösterebilir. İndirdiğiniz dosyayı her sürümle yayımlanan SHA-256 değeriyle doğrulayabilirsiniz.</span></dd></div>
+      <div><dt><span data-l="en">Not code-signed yet</span><span data-l="tr">Henüz dijital imzası yok</span></dt><dd><span data-l="en">Windows may display a “Windows protected your PC” message. The Microsoft Store version installs without it. You can verify your download with the SHA-256 checksum published with each release.</span><span data-l="tr">Windows, “Windows bilgisayarınızı korudu” uyarısını gösterebilir. Microsoft Store sürümünde bu uyarı çıkmaz. İndirdiğiniz dosyayı her sürümle yayımlanan SHA-256 değeriyle doğrulayabilirsiniz.</span></dd></div>
     </dl>
   </div>
 </div></section>
 
 <section class="end"><div class="wrap"><h2><span data-l="en">Ready before midnight</span><span data-l="tr">Gece yarısından önce hazır</span></h2><p><span data-l="en">Installation takes a moment, and the tree is on your desktop right away.</span><span data-l="tr">Kurulumu kısa sürer, ağaç hemen masaüstünüzdeki yerini alır.</span></p>
-  <a class="btn" href="https://github.com/semasertt/new-years-tree-for-desktops/releases/latest/download/NewYearsTree-Setup.exe"><span data-l="en">Download for Windows</span><span data-l="tr">Windows için indir</span></a>
+  <a class="btn" href="https://github.com/semasertt/new-years-tree-for-desktops/releases/latest/download/NewYearsTree-Setup.exe"><span data-l="en">Download for Windows</span><span data-l="tr">Windows için indir</span></a> <a class="btn alt" href="https://apps.microsoft.com/detail/9NDZ8JZNCLW1">Microsoft Store</a>
   <p class="under" id="count" style="margin:18px auto 0"></p></div></section>
 </main>
 <footer><div class="wrap"><span><span data-l="en">Designed and developed by</span><span data-l="tr">Tasarım ve geliştirme:</span> <a href="https://github.com/semasertt">Sema Sert</a></span><a href="https://github.com/semasertt/new-years-tree-for-desktops"><span data-l="en">Source code</span><span data-l="tr">Kaynak kodu</span></a><a href="privacy.html"><span data-l="en">Privacy</span><span data-l="tr">Gizlilik</span></a><a href="https://github.com/semasertt/new-years-tree-for-desktops/blob/main/LICENSE"><span data-l="en">MIT License</span><span data-l="tr">MIT lisansı</span></a></div></footer>
