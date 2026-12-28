@@ -1813,6 +1813,16 @@ EN_ALTTA = Qt.WindowType(0) if sys.platform == "win32" else Qt.WindowStaysOnBott
 
 
 # ----------------------------------------------------- Fareyle oynanan ağaç
+def bakis_noktalari(g):
+    """Masaüstü görünüyor mu diye bakılacak yerler; önce kenarlar."""
+    sol, ust, en, boy = g.x(), g.y(), g.width(), g.height()
+    xler = [sol + 12] + [sol + en * i / 16 for i in range(1, 16)] + [sol + en - 12]
+    yler = [ust + 12] + [ust + boy * i / 9 for i in range(1, 9)] + [ust + boy - 12]
+    kenar = [(x, y) for x in xler for y in (yler[0], yler[-1])]
+    kenar += [(x, y) for y in yler[1:-1] for x in (xler[0], xler[-1])]
+    return kenar + [(x, y) for y in yler[1:-1] for x in xler[1:-1]]
+
+
 class Perde(QWidget):
     """Süslerken ağacın arkasını kaplayan görünmez pencere: tıklayınca süsleme biter."""
 
@@ -2761,6 +2771,7 @@ class Sus(QWidget):
         self.aranan = set()
         self.gunes = 0.0                       # 0: yok, 1: tam açık
         self.gunes_kalan = 0.0
+        self.agac_acik = True                  # ağacın bir yeri görünüyor mu
         self.dolu_sure = 0.0                   # yer kaç saniyedir dolu
         self.sayac_acik = True
         self.kutlanan = 0                      # en son kutlanan yıl
@@ -2787,14 +2798,14 @@ class Sus(QWidget):
         self.saat = QTimer(self, interval=500, timeout=self.saate_bak)
         self.saat.start()
         if not demo and sys.platform == "win32":
-            self.guc = QTimer(self, interval=1000, timeout=self.guc_ayarla)
+            self.guc = QTimer(self, interval=500, timeout=self.guc_ayarla)
             self.guc.start()
             self.masa = QTimer(self, interval=250, timeout=self.masaustune_bak)
             self.masa.start()
             self.el = QTimer(self, interval=50, timeout=self.ele_bak)
 
     def guc_ayarla(self):
-        """Saniyede bir: çalışmalı mı, ne hızda? Masrafı yok denecek kadar az."""
+        """Saniyede iki kez: çalışmalı mı, ne hızda? Masrafı yok denecek kadar az."""
         from ctypes import wintypes as w
         k, u = ctypes.WinDLL("kernel32"), ctypes.WinDLL("user32")
 
@@ -2816,7 +2827,7 @@ class Sus(QWidget):
         eski, self.cpu_eski = getattr(self, "cpu_eski", None), (bos, toplam)
         if eski and toplam > eski[1]:
             yuzde = 100 * (1 - (bos - eski[0]) / (toplam - eski[1]))
-            self.cpu = getattr(self, "cpu", yuzde) * .7 + yuzde * .3
+            self.cpu = getattr(self, "cpu", yuzde) * .84 + yuzde * .16
         cpu = getattr(self, "cpu", 0)
         # Sürekli durup kalkmasın diye geri dönmek için 15 puan pay
         self.yogun = cpu > (CPU_SINIRI - 15 if getattr(self, "yogun", False)
@@ -2918,12 +2929,11 @@ class Sus(QWidget):
             u.GetClassNameW(ust, sinif, 64)
             return sinif.value in ("Progman", "WorkerW")
 
-        if any(acik(a.x() + a.width() * i, a.y() + a.height() * j)
-               for i, j in ((.5, .4), (.35, .75), (.65, .75))):
-            return True
-        nokta = [acik(g.x() + g.width() * (i + .5) / 6, g.y() + g.height() * (j + .5) / 4)
-                 for i in range(6) for j in range(4)]
-        return sum(nokta) >= 4                 # ekranın en az altıda biri açık
+        # Ağaç tamamen örtülüyse onu boşuna çizme
+        self.agac_acik = any(acik(a.x() + a.width() * i, a.y() + a.height() * j)
+                             for i in (.12, .35, .5, .65, .88) for j in (.2, .45, .7, .9))
+        # Masaüstünden kenarda ince bir şerit bile görünüyorsa kar donup kalmasın
+        return self.agac_acik or any(acik(x, y) for x, y in bakis_noktalari(g))
 
     # --- yeni yıl
     def saate_bak(self):
@@ -3190,7 +3200,8 @@ class Sus(QWidget):
             else:
                 if k.y > self.height() + 10:
                     self.basa_al(k)
-        self.agac.ilerle(dt)
+        if self.agac_acik or self.demo:
+            self.agac.ilerle(dt)
         # Karsızken bütün ekranı boşuna yenileme
         var = bool(self.taneler or self.dokulen or self.damlalar or self.gunes > .01
                    or max(self.zemin.h) > 0)

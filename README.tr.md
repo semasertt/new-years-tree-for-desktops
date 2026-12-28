@@ -23,7 +23,7 @@ Windows masaüstünüz için kendi etrafında dönen 3D bir yılbaşı ağacı. 
 - **Açılan hediyeler:** Bir kutuya tıkladığınızda küçük bir sürpriz ve yeni yıl dileği çıkar.
 - **Dilediğiniz kadar kar:** Yoğun, normal, az ya da karsız seçeneklerinden birini belirleyin. Boş çöp kutusunun içi de karla dolar.
 - **Kar ya da güneş:** Tek tıkla kar erir, bir tıkla yeniden yağar.
-- **Bilgisayarınızı yormaz:** Masaüstü pencerelerle kaplıyken, işlemci yoğunken, bilgisayar üç dakika kullanılmadığında ve pil tasarrufu açıkken animasyon duraklar. Durakladığında kullandığı belleğin çoğunu Windows'a geri verir.
+- **Bilgisayarınızı yormaz:** Masaüstü pencerelerle tamamen kaplıyken, işlemci yoğunken, bilgisayar üç dakika kullanılmadığında ve pil tasarrufu açıkken animasyon duraklar. Durakladığında kullandığı belleğin çoğunu Windows'a geri verir.
 
 ## Kurulum
 

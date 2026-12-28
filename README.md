@@ -23,7 +23,7 @@ A slowly turning 3D tree for the Windows desktop, with snow that settles on the 
 - **Gifts that open.** Click a box to find a small surprise and a New Year wish.
 - **As much snow as you like.** Choose heavy, normal or light snow, or none at all. An empty recycle bin fills up too.
 - **Snow or sunshine.** One click melts the snow, another brings it back.
-- **Considerate of your PC.** The animation pauses when the desktop is covered, when the processor is busy, after three idle minutes, and in battery saver mode. While paused, it hands most of its memory back to Windows.
+- **Considerate of your PC.** The animation pauses when the desktop is completely covered, when the processor is busy, after three idle minutes, and in battery saver mode. While paused, it hands most of its memory back to Windows.
 
 ## Installation
 
