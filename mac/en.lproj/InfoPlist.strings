@@ -1,0 +1,2 @@
+"NSAppleEventsUsageDescription" = "To let snow settle on your desktop icons, the app asks Finder only for their name, type and position.";
+"NSDesktopFolderUsageDescription" = "To fit the snow to your picture icons, the app reads only the width and height of the images on your desktop.";

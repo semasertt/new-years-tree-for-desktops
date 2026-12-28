@@ -21,12 +21,16 @@ from pathlib import Path
 
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # daha az bellek
 import numpy as np  # noqa: E402
-from PySide6.QtCore import QElapsedTimer, QEvent, QLocale, QPointF, QRectF, QSharedMemory, QStandardPaths, Qt, QThread, QTimer
+from PySide6.QtCore import QElapsedTimer, QEvent, QLocale, QPointF, QRect, QRectF, QSharedMemory, QStandardPaths, Qt, QThread, QTimer
 from PySide6.QtGui import (QAction, QActionGroup, QColor, QCursor, QFont, QFontDatabase, QFontMetricsF, QIcon, QImage, QLinearGradient,
                            QPainter, QPainterPath, QPen,
                            QPixmap, QPixmapCache, QPolygonF, QRadialGradient)
 from PySide6.QtWidgets import (QApplication, QMenu, QMessageBox,
                                QSystemTrayIcon, QWidget)
+
+MAC = sys.platform == "darwin"
+if MAC:
+    import mac_desktop as mac
 
 # ------------------------------------------------------------------ AYARLAR
 KAR_SAYISI = 170          # "normal" kar: ekrandaki tane sayısı
@@ -89,7 +93,8 @@ KAR_SEVIYE = {"yok": 0, "az": 60, "normal": KAR_SAYISI, "yogun": 300}
 IKON_PAY = 4              # öğenin üstüyle ikon resmi arası (100% ölçekte piksel)
 SUTUN = 3                 # birikme haritasının sütun genişliği (piksel)
 ESKI_KAYIT = Path.home() / ".yilbasi.json"
-KLASOR = Path(os.environ.get("APPDATA") or Path.home() / ".config") / "NewYearsTree"
+KLASOR = Path(os.environ.get("APPDATA") or Path.home() / (
+    "Library/Application Support" if MAC else ".config")) / "NewYearsTree"
 KAYIT = KLASOR / "ayarlar.json"         # seçtiğin renkler, ağacın yeri
 SIMGE = KLASOR / "simge.ico"            # kısayolun simgesi
 KISAYOL = KLASOR / "kisayol.txt"        # kısayolun gösterdiği dosya
@@ -184,6 +189,9 @@ METIN = {
 
 def yazi(anahtar):
     """Bilgisayarın dili Türkçeyse Türkçe, değilse İngilizce."""
+    if MAC:                                    # orada bölge değil, dil listesi doğru
+        dil = "tr" if (QLocale.system().uiLanguages() or ["en"])[0].startswith("tr") else "en"
+        return mac.METIN[dil].get(anahtar) or METIN[dil][anahtar]
     dil = "tr" if QLocale.system().language() == QLocale.Language.Turkish else "en"
     return METIN[dil][anahtar]
 
@@ -488,6 +496,7 @@ class Yuzey:
         self.taban, self.sinir = taban, sinir
         self.sag = sol + sutun * len(taban)
         self.h = [0.0] * len(taban)
+        self.kirli = True                      # son çizimden beri değişti mi
         # Karın ikonun üstüne sarkan alt kenarı düz olmasın
         self.sarkma = [.55 + .35 * math.sin(i * .9 + sol) for i in range(len(taban))]
 
@@ -515,10 +524,19 @@ class Yuzey:
 
     def eri(self, miktar):
         """miktar: bu karede erimesi gereken oran."""
+        self.kirli = True
         self.h = [max(0.0, h - s * miktar * (.8 + .6 * k))
                   for h, s, k in zip(self.h, self.sinir, self.sarkma)]
 
+    def alan(self):
+        """Karının kaplayabileceği yer (kısmi çizim için)."""
+        pay = max(self.sinir) + 8
+        ust, alt = min(self.taban) - pay, max(self.taban) + pay + (60 if self.ikon else 0)
+        return QRect(int(self.sol) - 6, int(ust), int(self.sag - self.sol) + 12,
+                     int(alt - ust))
+
     def ekle(self, x, r):
+        self.kirli = True
         orta = self.sutun(x)
         for uzak, oran in ((0, 1), (-1, .7), (1, .7), (-2, .35), (2, .35)):
             i = orta + uzak
@@ -579,6 +597,7 @@ class Kova(Yuzey):
         return self.doluluk >= 1 and super().dolu_mu(x)
 
     def ekle(self, x, r):
+        self.kirli = True
         if self.doluluk < 1:
             self.doluluk = min(1.0, self.doluluk + r * .02)
         else:
@@ -616,6 +635,14 @@ def zemin_yuzeyi(en, y):
     return Yuzey(0, [y] * n, SUTUN,
                  [ZEMIN_KAR_MAX * (.75 + .25 * math.sin(i * .07)) for i in range(n)],
                  False)
+
+
+def dock_yuzeyi(kutu):
+    """Mac'te Dock'un üst kenarı: yuvarlak köşeleri hariç."""
+    kose, adim = min(20, kutu.height() // 4), 3
+    n = max(6, (kutu.width() - 2 * kose) // adim)
+    return Yuzey(kutu.x() + kose, [kutu.y()] * n, adim,
+                 [12 * math.sin(math.pi * (i + .5) / n) ** .25 for i in range(n)], True)
 
 
 def ikon_yuzeyleri(sol, ust, kenar, alfa, bos_kutu=False):
@@ -1453,6 +1480,8 @@ class HavaiFisek(QWidget):
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_TransparentForMouseEvents)
         self.show()
+        if MAC and not kar.demo:
+            mac.yerlestir(self, mac.KUTLAMA_KATI, False)
         self.kronometre = QElapsedTimer()
         self.kronometre.start()
         self.zaman = QTimer(self, interval=33, timeout=self.kare)
@@ -1808,8 +1837,9 @@ class Sira:
         return not bekleyen
 
 
-# Windows'ta pencerelerin sırasını Sira yönetir
-EN_ALTTA = Qt.WindowType(0) if sys.platform == "win32" else Qt.WindowStaysOnBottomHint
+# Windows'ta pencerelerin sırasını Sira, Mac'te mac.yerlestir yönetir
+EN_ALTTA = (Qt.WindowType(0) if sys.platform in ("win32", "darwin")
+            else Qt.WindowStaysOnBottomHint)
 
 
 # ----------------------------------------------------- Fareyle oynanan ağaç
@@ -1919,6 +1949,8 @@ class AgacPenceresi(QWidget):
         self.surpriz = None                    # açık hediyenin gösterisi
         self.cubukta = True                    # görev çubuğunda simgesi olsun mu
         self.perde = None                      # süslerken dışarı tıklamayı yakalar
+        self.kaydirma = [None, 0.0]            # Mac trackpad'i: yön, biriken miktar
+        self.az_sonra = QTimer(self, interval=600, singleShot=True, timeout=self.kaydet)
         self.yukle()
         self.sayac_yerini_ayarla()
         self.yerles()
@@ -1947,6 +1979,8 @@ class AgacPenceresi(QWidget):
             if isinstance(k.get("benim"), dict):
                 self.benim = k["benim"]
             self.ipucu_goster = bool(k.get("ipucu", True))
+            if k.get("mac_ikon") in (True, False):
+                self.kar.mac_izin = k["mac_ikon"]
             self.kar.sayac_acik = bool(k.get("sayac", True))
             if k.get("kar") in KAR_SEVIYE:
                 self.kar.kar_miktari(k["kar"], hemen=True)
@@ -2005,6 +2039,8 @@ class AgacPenceresi(QWidget):
                 "model": self.agac.model, "tema": self.tema, "benim": self.benim,
                 "rehber": self.rehber_goruldu, "kar": self.kar.seviye,
                 "cubuk": self.cubukta, **self.renkler()}
+        if MAC:
+            veri["mac_ikon"] = self.kar.mac_izin
         try:
             KAYIT.parent.mkdir(parents=True, exist_ok=True)
             KAYIT.write_text(json.dumps(veri), "utf-8")
@@ -2019,9 +2055,22 @@ class AgacPenceresi(QWidget):
         else:
             self.move(g.x() + (g.width() - self.width() - 8 if self.sagda else 8),
                       g.y() + g.height() - self.height())
+        self.oturt()
 
     def alan(self):
+        if MAC and not self.kar.demo:          # yandaki Dock'un altına girmesin
+            e = QApplication.primaryScreen().availableGeometry()
+            g = self.kar.geometry()
+            return QRect(e.x(), g.y(), e.width(), g.height())
         return self.kar.rect() if self.kar.demo else self.kar.geometry()
+
+    def oturt(self):
+        """Mac: altta Dock varsa ağaç onun arkasında kalmasın, üstünde dursun."""
+        d = self.kar.dock if MAC else None
+        if d and self.x() < d.x() + d.width() + 6 and self.x() + self.width() > d.x() - 6:
+            en_alt = d.y() - self.height()
+            if self.y() > en_alt:
+                self.move(self.x(), en_alt)
 
     # --- fare
     def dugmeler(self):
@@ -2069,6 +2118,7 @@ class AgacPenceresi(QWidget):
                                      x - self.width() / 2))),
                   int(max(g.y(), min(g.y() + g.height() - self.height(),
                                      y - self.height()))))
+        self.oturt()
         self.konumu_al()
         self.agac.ekranda = []
         self.surpriz = self.agac.acilan = None
@@ -2086,13 +2136,85 @@ class AgacPenceresi(QWidget):
         self.yerles()
         self.yeniden_ciz()
 
-    def boyut_degis(self, adim):
+    def boyut_degis(self, adim, sonra=False):
         self.ipucu_goster = False
         self.eski_boy = None
         self.boyut_ver(max(self.agac.boy + adim, 270 if self.duzenle else EN_KUCUK))
-        self.kaydet()
+        if sonra:                              # her adımda diske yazma
+            self.az_sonra.start()
+        else:
+            self.kaydet()
+
+    def kaydirildi(self, olay):
+        """Mac: trackpad ve Magic Mouse. Yukarı/aşağı boy, yana çevirme.
+
+        Hareketin başındaki yön sonuna dek geçerli: büyütürken ağaç dönmesin.
+        Parmaklar kalkınca macOS'un sürdürdüğü kayma sayılmaz; ağacın kendi
+        savrulması var.
+        """
+        faz, d = olay.phase(), olay.pixelDelta()
+        # Doğal kaydırma açıkken değerler parmakla aynı yönde, kapalıyken ters
+        yon = 1 if olay.inverted() else -1
+        if d.isNull():
+            d = olay.angleDelta() / 4          # sıradan fare tekerleği
+        if faz == Qt.ScrollBegin:
+            self.kaydirma = [None, 0.0]
+        elif faz == Qt.ScrollMomentum:
+            return
+        if self.kaydirma[0] is None or faz == Qt.NoScrollPhase:
+            if abs(d.x()) + abs(d.y()) < 2:
+                return
+            self.kaydirma[0] = "x" if abs(d.x()) > abs(d.y()) else "y"
+        if self.kaydirma[0] == "x":
+            self.elle_cevir(d.x() * yon * .008)
+        else:
+            self.boyu_biriktir(-d.y() * yon * .6)
+        if faz == Qt.ScrollEnd:
+            self.kaydirma = [None, 0.0]
+
+    def boyu_biriktir(self, miktar):
+        """Trackpad çok sık ve küçük adımlar yollar: biriktirip birkaç pikselde bir uygula."""
+        self.kaydirma[1] += miktar
+        if abs(self.kaydirma[1]) < 3:
+            return
+        adim, self.kaydirma[1] = int(self.kaydirma[1]), self.kaydirma[1] % math.copysign(
+            1, self.kaydirma[1])
+        eski = self.agac.boy
+        self.boyut_degis(max(-40, min(40, adim)), sonra=True)
+        if eski != self.agac.boy and self.agac.boy in (EN_KUCUK, EN_BUYUK):
+            mac.tik_titresimi()
+
+    if MAC:
+        def event(self, olay):
+            if olay.type() == QEvent.NativeGesture:
+                tur, deger = olay.gestureType(), olay.value()
+                if tur == Qt.BeginNativeGesture:
+                    self.kaydirma = [None, 0.0]
+                elif tur == Qt.ZoomNativeGesture:  # iki parmakla aç/kapa
+                    self.boyu_biriktir(self.agac.boy * deger)
+                elif tur == Qt.RotateNativeGesture:
+                    self.elle_cevir(math.radians(deger) * 1.5)
+                elif tur == Qt.SmartZoomNativeGesture:      # iki parmakla çift dokunma
+                    self.boyut_degis(AGAC_BOY - self.agac.boy)
+                olay.accept()
+                return True
+            return QWidget.event(self, olay)
+
+    def dolu_mu(self, f):
+        """Mac: o noktada ağacın kendisi mi var, saydam köşesi mi?"""
+        if self.kar.sayac_acik and f.y() > self.height() - 26 and sayac_metni():
+            return abs(f.x() - self.width() / 2) < self.width() * .4
+        if self.resim is None:
+            return True
+        oran = self.resim.devicePixelRatio()
+        nokta = self.resim.copy(int(f.x() * oran), int(f.y() * oran), 1, 1).toImage()
+        return nokta.pixelColor(0, 0).alpha() > 8
 
     def wheelEvent(self, olay):
+        if MAC:
+            self.kaydirildi(olay)
+            olay.accept()
+            return
         d = olay.angleDelta()
         if abs(d.x()) > abs(d.y()):            # touchpad'de iki parmakla yana
             self.elle_cevir(d.x() * .0022)
@@ -2175,6 +2297,7 @@ class AgacPenceresi(QWidget):
             yer = (olay.globalPosition() - self.tutulan).toPoint()
             self.move(max(g.x(), min(g.x() + g.width() - self.width(), yer.x())),
                       max(g.y(), min(g.y() + g.height() - self.height(), yer.y())))
+            self.oturt()
             return
         if self.cevir is not None:             # düzenlerken boşluktan çevir
             self.aci = (self.aci + (self.fare.x() - self.cevir) * .012) % math.tau
@@ -2259,6 +2382,8 @@ class AgacPenceresi(QWidget):
 
     def menu_ac(self, yer):
         if self.menu:
+            if MAC:
+                mac.one_gel()
             self.menu.popup(yer)
             self.menu.activateWindow()         # dışına tıklayınca kapansın
 
@@ -2697,6 +2822,26 @@ def kucuk_simge():
     return simge
 
 
+def menu_cubugu_simgesi():
+    """Mac menü çubuğu için tek renk ağaç; macOS açık/koyu temaya göre boyar."""
+    simge = QIcon()
+    for boy in (18, 36):
+        pm = QPixmap(boy, boy)
+        pm.fill(Qt.transparent)
+        p = QPainter(pm)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.scale(boy / 18, boy / 18)
+        p.setPen(Qt.NoPen)
+        for ust, alt, en in ((1.5, 6.6, 3.4), (4.6, 10.6, 5), (8.2, 14.6, 6.6)):
+            sekil(p, "black", [(9, ust), (9 - en, alt), (9 + en, alt)])
+        p.drawRect(QRectF(7.9, 14.6, 2.2, 2.2))
+        p.end()
+        pm.setDevicePixelRatio(boy / 18)
+        simge.addPixmap(pm)
+    simge.setIsMask(True)
+    return simge
+
+
 class CubukDugmesi(QWidget):
     """Görev çubuğundaki ağaç. Hep küçültülmüş duran, içi boş bir penceredir.
 
@@ -2757,8 +2902,13 @@ class Sus(QWidget):
             self.setAttribute(Qt.WA_TranslucentBackground)
             self.setAttribute(Qt.WA_ShowWithoutActivating)
             # availableGeometry görev çubuğunu saymaz: kar onun üstünde birikir
-            self.setGeometry(QApplication.primaryScreen().availableGeometry())
+            self.setGeometry(mac.ekran_alani() if MAC
+                             else QApplication.primaryScreen().availableGeometry())
 
+        self.dock, self.dock_kar = None, []    # Mac: Dock'un yeri, üstündeki kar
+        self.mac_izin = None                   # Finder'a sorulsun mu (None: sorulmadı)
+        self.mac_ikon = mac.Ikonlar(self) if MAC else None
+        self.mac_eski, self.mac_tam = [], True # son karede çizilen yerler; hepsi yenilensin mi
         self.t = 0.0
         self.taneler, self.seviye = [], "normal"
         self.dokulen = []                      # taşınan ikondan düşen kar: x y vx vy r
@@ -2803,27 +2953,38 @@ class Sus(QWidget):
             self.masa = QTimer(self, interval=250, timeout=self.masaustune_bak)
             self.masa.start()
             self.el = QTimer(self, interval=50, timeout=self.ele_bak)
+        elif MAC and not demo:
+            self.mac_baslat()
 
     def guc_ayarla(self):
         """Saniyede iki kez: çalışmalı mı, ne hızda? Masrafı yok denecek kadar az."""
-        from ctypes import wintypes as w
-        k, u = ctypes.WinDLL("kernel32"), ctypes.WinDLL("user32")
+        u = None
+        if MAC:
+            pilde, tasarruf, (bos, toplam), dokunmadi = mac.guc()
+        else:
+            from ctypes import wintypes as w
+            k, u = ctypes.WinDLL("kernel32"), ctypes.WinDLL("user32")
+            guc = (ctypes.c_ubyte * 12)()
+            k.GetSystemPowerStatus(guc)
+            pilde, tasarruf = guc[0] == 0, guc[3] == 1
+            zaman = (ctypes.c_uint64 * 3)()
+            k.GetSystemTimes(ctypes.byref(zaman, 0), ctypes.byref(zaman, 8),
+                             ctypes.byref(zaman, 16))
+            bos, toplam = zaman[0], zaman[1] + zaman[2]
+            son = (w.DWORD * 2)(8, 0)
+            u.GetLastInputInfo(son)
+            k.GetTickCount.restype = w.DWORD
+            dokunmadi = ((k.GetTickCount() - son[1]) & 0xFFFFFFFF) / 1000
 
         # Pil: fişte değilse yavaşla, pil tasarrufu açıksa dur
-        guc = (ctypes.c_ubyte * 12)()
-        k.GetSystemPowerStatus(guc)
-        fps = PIL_FPS if guc[0] == 0 else FPS
+        fps = PIL_FPS if pilde else FPS
         if fps != self.fps and self.agac.tutulan is None:
             self.fps = fps
             self.kare.setInterval(1000 // fps)
-            geri_plana_al(True, fps != FPS)
-        tasarruf = guc[3] == 1
+            if sys.platform == "win32":
+                geri_plana_al(True, fps != FPS)
 
         # İşlemci: Unity, derleme vb. çalışırken aradan çekil
-        zaman = (ctypes.c_uint64 * 3)()
-        k.GetSystemTimes(ctypes.byref(zaman, 0), ctypes.byref(zaman, 8),
-                         ctypes.byref(zaman, 16))
-        bos, toplam = zaman[0], zaman[1] + zaman[2]
         eski, self.cpu_eski = getattr(self, "cpu_eski", None), (bos, toplam)
         if eski and toplam > eski[1]:
             yuzde = 100 * (1 - (bos - eski[0]) / (toplam - eski[1]))
@@ -2834,10 +2995,7 @@ class Sus(QWidget):
                             else CPU_SINIRI)
 
         # Başında kimse yok mu?
-        son = (w.DWORD * 2)(8, 0)
-        u.GetLastInputInfo(son)
-        k.GetTickCount.restype = w.DWORD
-        bosta = ((k.GetTickCount() - son[1]) & 0xFFFFFFFF) / 1000 > BOSTA_DUR
+        bosta = dokunmadi > BOSTA_DUR
 
         self.bosta = bosta
         dur = (tasarruf or self.yogun or bosta or not self.gorunuyor_mu(u)) \
@@ -2856,6 +3014,13 @@ class Sus(QWidget):
     def sirala(self):
         """Ağacı ve karı masaüstünün hemen üstüne, programların altına koyar."""
         if self.demo or not hasattr(self, "agac"):
+            return
+        if MAC:
+            if self.isVisible() and self.agac.isVisible():
+                mac.yerlestir(self, mac.KAR_KATI, False)
+                mac.yerlestir(self.agac, mac.AGAC_KATI)
+                if self.agac.perde:
+                    mac.yerlestir(self.agac.perde, mac.PERDE_KATI, True)
             return
         if sys.platform != "win32":
             self.lower()
@@ -2912,13 +3077,21 @@ class Sus(QWidget):
 
     def gorunuyor_mu(self, u):
         """Masaüstüne serpilmiş noktalara bakar: üstlerinde pencere var mı?"""
+        if MAC:
+            if mac.kilitli():
+                self.agac_acik = False
+                return False
+            kutular = mac.pencere_kutulari()
+
+            def acik(x, y):
+                return not any(a <= x < c and b <= y < d for a, b, c, d in kutular)
+            return self.noktalara_bak(acik)
         from ctypes import wintypes as w
         u.WindowFromPoint.argtypes, u.WindowFromPoint.restype = [w.POINT], w.HWND
         u.GetAncestor.argtypes, u.GetAncestor.restype = [w.HWND, w.UINT], w.HWND
         u.GetClassNameW.argtypes = [w.HWND, w.LPWSTR, ctypes.c_int]
         bizim = {int(q.winId()) for q in (self, self.agac, self.agac.perde) if q}
         oran = QApplication.primaryScreen().devicePixelRatio()
-        g, a = self.geometry(), self.agac.geometry()
 
         def acik(x, y):
             ust = u.WindowFromPoint(w.POINT(int(x * oran), int(y * oran)))
@@ -2928,12 +3101,165 @@ class Sus(QWidget):
             sinif = ctypes.create_unicode_buffer(64)
             u.GetClassNameW(ust, sinif, 64)
             return sinif.value in ("Progman", "WorkerW")
+        return self.noktalara_bak(acik)
 
+    def noktalara_bak(self, acik):
+        g, a = self.geometry(), self.agac.geometry()
         # Ağaç tamamen örtülüyse onu boşuna çizme
         self.agac_acik = any(acik(a.x() + a.width() * i, a.y() + a.height() * j)
                              for i in (.12, .35, .5, .65, .88) for j in (.2, .45, .7, .9))
         # Masaüstünden kenarda ince bir şerit bile görünüyorsa kar donup kalmasın
         return self.agac_acik or any(acik(x, y) for x, y in bakis_noktalari(g))
+
+    # --- Mac
+    def mac_baslat(self):
+        self.guc = QTimer(self, interval=500, timeout=self.guc_ayarla)
+        self.guc.start()
+        self.masa = QTimer(self, interval=1000, timeout=self.mac_masaya_bak)
+        self.masa.start()
+        self.el = QTimer(self, interval=50, timeout=self.mac_ele_bak)
+        self.el.start()
+        self.finder_onde = False
+        self.tara.setInterval(60000)           # Finder öndeyken sıklaşır
+        self.basildi = None                    # masaüstünde basılan yer; False: başka yerde
+        self.mac_ikon.geldi.connect(lambda: self.ikonlari_yenile(False))
+        self.mac_ikon.reddedildi.connect(self.mac_reddedildi)
+        self.mac_uyar = False                  # izin menüden istendiyse reddi söyle
+        self.ekrani_izle(QApplication.primaryScreen())
+        QApplication.instance().primaryScreenChanged.connect(self.ekrani_izle)
+
+    def ekrani_izle(self, ekran):
+        """Ekran takılıp çıkınca, çözünürlük ya da Dock değişince uyum sağlar."""
+        if ekran:
+            for olay in (ekran.geometryChanged, ekran.availableGeometryChanged):
+                olay.connect(self.ekran_degisti, Qt.UniqueConnection)
+            self.ekran_degisti()
+
+    def ekran_degisti(self, *_):
+        yer = mac.ekran_alani()
+        if yer != self.geometry():
+            self.setGeometry(yer)
+            self.dock, self.dock_kar = None, []
+            self.zemin_kur()
+            self.agac.yerles()
+            self.ikonlari_yenile()
+        self.dock_bak()
+        self.mac_tam = True
+
+    def dock_bak(self):
+        """Dock taşındı ya da genişledi mi? Karı yeni yerine göre kurulur."""
+        dock, kesin = mac.dock_kutusu()
+        if dock == self.dock:
+            return
+        eski, self.dock = self.dock, dock
+        for yz in self.dock_kar:
+            self.dok(yz)
+        self.dock_kar = [dock_yuzeyi(dock.translated(-self.x(), -self.y()))] \
+            if dock and kesin else []
+        self.mac_tam = True
+        if hasattr(self, "agac") and self.agac.tutulan is None and (
+                not eski or not dock or eski.y() != dock.y()):
+            self.agac.yerles()
+        elif hasattr(self, "agac") and self.agac.tutulan is None:
+            self.agac.oturt()
+
+    def mac_masaya_bak(self):
+        """Saniyede bir: pencereler yerinde mi, Dock değişti mi, Finder öne mi geldi?"""
+        self.sirala()
+        mac.uyutma(yila_kalan()[1] < 900)
+        if not self.kare.isActive():
+            return
+        self.dock_bak()
+        onde = mac.finder_onde()
+        if onde != self.finder_onde:           # masaüstüne dönüldü: ikonlar değişmiş olabilir
+            self.finder_onde = onde
+            self.tara.setInterval(10000 if onde else 60000)
+            if onde:
+                self.ikonlari_yenile()
+
+    def mac_ele_bak(self):
+        """Saniyede 20 kez: fare ağacın üstünde mi, masaüstünde ikon mu sürükleniyor?
+
+        Tuşları dinlemez; yalnızca imlecin yerine ve farenin o an basılı olup
+        olmadığına bakar. Qt bunu başka program öndeyken bildirmiyor.
+        """
+        if not self.agac_acik or getattr(self, "bosta", False):
+            return
+        yer, basili = QCursor.pos(), mac.fare_basili()
+        if basili and self.basildi is None:    # yeni basıldı
+            self.basildi = yer if self.ikon_yuzey and mac.masaustunde() else False
+            self.tutan = None
+        elif basili and self.basildi and not self.tutan:
+            if (yer - self.basildi).manhattanLength() > 7:
+                self.tutan = "ikon"            # sürükleme başladı: karı silkelensin
+                self.silkele(self.basildi - self.pos())
+        elif not basili and self.basildi is not None:
+            if self.tutan:                     # bıraktı: yeni yerini öğren
+                for ms in (350, 1500):
+                    QTimer.singleShot(ms, self.ikonlari_yenile)
+            self.basildi = self.tutan = None
+
+        a = self.agac
+        if a.tutulan is not None or a.cevir is not None or a.sag_tus is not None:
+            return
+        f = QPointF(yer - a.pos())
+        uzerinde = a.rect().contains(f.toPoint()) and mac.agac_acikta(a)
+        if uzerinde and not a.uzerinde and not a.duzenle:
+            uzerinde = a.dolu_mu(f)            # saydam köşeden değil, ağaçtan girince
+        if uzerinde != a.uzerinde or (uzerinde and f != a.fare):
+            a.uzerinde, a.fare = uzerinde, f if uzerinde else QPointF(-99, -99)
+            a.update()
+        mac.fareyi_al(a, uzerinde or a.duzenle)
+
+    def mac_izin_sor(self):
+        """İlk açılışta bir kere: kar ikonlarda da biriksin mi?"""
+        kutu = QMessageBox(QMessageBox.Question, AD, yazi("ikon_sor"))
+        kutu.setInformativeText(yazi("ikon_sor_alt"))
+        evet = kutu.addButton(yazi("ikon_evet"), QMessageBox.AcceptRole)
+        kutu.addButton(yazi("ikon_hayir"), QMessageBox.RejectRole)
+        kutu.setDefaultButton(evet)
+        kutu.setWindowFlag(Qt.WindowStaysOnTopHint)
+        mac.one_gel()
+        kutu.exec()
+        self.mac_ikon_ayarla(kutu.clickedButton() is evet)
+
+    def mac_ikon_ayarla(self, evet, uyar=False):
+        self.mac_izin, self.mac_uyar = evet, uyar
+        self.agac.kaydet()
+        self.ikonlari_yenile()
+
+    def mac_reddedildi(self):
+        """macOS'un sorusuna "izin verme" dendi: ikonlarda kar birikmez, bir daha sorulmaz."""
+        uyar, self.mac_uyar = self.mac_uyar, False
+        self.mac_ikon_ayarla(False)
+        if not uyar:
+            return
+        kutu = QMessageBox(QMessageBox.Information, AD, yazi("izin_yok"))
+        kutu.setInformativeText(yazi("izin_yok_alt"))
+        ac = kutu.addButton(yazi("ayarlari_ac"), QMessageBox.AcceptRole)
+        kutu.addButton(yazi("tamam"), QMessageBox.RejectRole)
+        kutu.setWindowFlag(Qt.WindowStaysOnTopHint)
+        mac.one_gel()
+        kutu.exec()
+        if kutu.clickedButton() is ac:
+            mac.izin_ayarlarini_ac()
+
+    def kismi_yenile(self):
+        """Mac: Retina ekranın tamamı yerine yalnızca değişen yerleri çizer."""
+        yeni = [QRect(int(k.x - k.r) - 2, int(k.y - k.r) - 2, int(2 * k.r) + 5,
+                      int(2 * k.r) + 5) for k in self.taneler if not k.bekle]
+        yeni += [QRect(int(d[0] - d[4]) - 2, int(d[1] - d[4]) - 2, int(2 * d[4]) + 5,
+                       int(2 * d[4]) + 5) for d in self.dokulen]
+        yeni += [QRect(int(d[0]) - 4, int(d[1]) - 5, 9, 11) for d in self.damlalar]
+        yeni += [yz.alan() for yz in self.yuzeyler() if yz.kirli]
+        if self.mac_tam or self.gunes > .001:
+            self.update()
+        else:
+            for q in self.mac_eski + yeni:
+                self.update(q)
+        self.mac_eski, self.mac_tam = yeni, False
+        for yz in self.yuzeyler():
+            yz.kirli = False
 
     # --- yeni yıl
     def saate_bak(self):
@@ -2962,6 +3288,9 @@ class Sus(QWidget):
 
     def zemin_kur(self):
         self.zemin = zemin_yuzeyi(self.width(), self.height())
+        for yz in self.dock_kar:               # "karı temizle" Dock'takini de alsın
+            yz.h, yz.kirli = [0.0] * len(yz.h), True
+        self.mac_tam = True
 
     def resizeEvent(self, _):
         if hasattr(self, "agac"):
@@ -2973,6 +3302,8 @@ class Sus(QWidget):
         if self.demo:
             return [(DEMO[(s + i) % 4], 40 + s * 95, 34 + i * 105, 52)
                     for s in range(3) for i in range(5)]
+        if MAC:                                # izin yoksa ikonlarda kar da yok
+            return self.mac_ikon.kutular(self.x(), self.y()) if self.mac_izin else []
         if sys.platform != "win32":
             return []
         oran = QApplication.primaryScreen().devicePixelRatio()
@@ -2988,13 +3319,16 @@ class Sus(QWidget):
         return [(ad, x / oran - g.x(), y / oran - g.y() + IKON_PAY, kenar)
                 for ad, x, y, kenar in ikonlar]
 
-    def ikonlari_yenile(self):
+    def ikonlari_yenile(self, sor=True):
+        if MAC and sor and self.mac_izin and not self.demo:
+            self.mac_ikon.sor()                # yanıt gelince buraya sor=False ile döner
+            return
         kutular = self.ikon_kutulari()
         if kutular is None:
             return
         # Gezgin meşgulken bir an boş liste dönebilir: ikincide inan
         self.ikon_yok = 0 if kutular else self.ikon_yok + 1
-        if self.ikon_yok == 1 and self.ikon_yuzey:
+        if self.ikon_yok == 1 and self.ikon_yuzey and not MAC:
             return
         cop = ("cop", True) if self.demo else self.cop
         if sys.platform == "win32" and not self.demo:
@@ -3005,13 +3339,14 @@ class Sus(QWidget):
         if cop != self.cop:                    # doldu ya da boşaldı: simgesi değişti
             self.cop, self.aranan = cop, set()
         adlar = {k[0] for k in kutular}
-        if adlar - self.aranan:                # yeni ikon var: şekilleri öğren
+        if MAC or adlar - self.aranan:         # yeni ikon var: şekilleri öğren
             self.aranan |= adlar
             try:
                 # Piksel başına 1 bit yeter: 256'lık ikon 64 yerine 8 KB
                 self.sekiller = {
                     ad: a if a is None else (np.packbits(a > 90, axis=1), *a.shape)
                     for ad, a in (demo_sekilleri() if self.demo
+                                  else self.mac_ikon.sekiller() if MAC
                                   else ikon_sekilleri()).items()}
             except (OSError, AttributeError, ctypes.ArgumentError) as hata:
                 print("İkon şekilleri okunamadı, genel şekil kullanılacak:", hata)
@@ -3029,11 +3364,13 @@ class Sus(QWidget):
             if anahtar not in yeni:            # ikon gitti: karı havada kalmasın
                 for yz in liste:
                     self.dok(yz)
+        self.mac_tam = self.mac_tam or yeni.keys() != self.ikon_yuzey.keys()
         self.ikon_yuzey = yeni
         self.sirala()                          # kar hep ağacın arkasında kalsın
 
     def yuzeyler(self):
-        return [y for liste in self.ikon_yuzey.values() for y in liste] + [self.zemin]
+        return ([y for liste in self.ikon_yuzey.values() for y in liste] + self.dock_kar
+                + [self.zemin])
 
     # --- kar miktarı ve dökülen kar
     def kar_miktari(self, seviye, hemen=False):
@@ -3050,6 +3387,8 @@ class Sus(QWidget):
             for liste in self.ikon_yuzey.values():
                 for yz in liste:
                     self.dok(yz)
+            for yz in self.dock_kar:
+                self.dok(yz)
 
     def dok(self, yz):
         """Yüzeydeki karı aşağı bırakır: iri topaklar hızlı düşer, tozu süzülür."""
@@ -3072,7 +3411,7 @@ class Sus(QWidget):
                 self.dokulen.append([random.uniform(sol, sag), y, random.uniform(-26, 26),
                                      random.uniform(-40, 40), random.uniform(1.6, 3),
                                      random.uniform(0, .12)])
-        yz.h = [0.0] * n
+        yz.h, yz.kirli = [0.0] * n, True
         if govde:
             yz.doluluk = 0.0
 
@@ -3206,7 +3545,10 @@ class Sus(QWidget):
         var = bool(self.taneler or self.dokulen or self.damlalar or self.gunes > .01
                    or max(self.zemin.h) > 0)
         if var or self.cizili:
-            self.update()
+            if MAC and not self.demo:
+                self.kismi_yenile()
+            else:
+                self.update()
         self.cizili = var
 
     def mousePressEvent(self, _):
@@ -3244,6 +3586,10 @@ class Sus(QWidget):
 
 def bellek():
     """(şu an kullanılan RAM, en çok kullanılan RAM) MB olarak."""
+    if MAC:
+        import resource
+        return mac.bellek(), round(
+            resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2 ** 20, 1)
     if sys.platform != "win32":
         return 0.0, 0.0
     from ctypes import wintypes as w
@@ -3260,6 +3606,8 @@ def bellegi_birak():
     """Açılışta ya da gösteride kullanılıp artık gerekmeyen belleği geri verir."""
     gc.collect()
     QPixmapCache.clear()
+    if MAC:
+        mac.bellegi_birak()
     if sys.platform == "win32":
         from ctypes import wintypes as w
         k = ctypes.WinDLL("kernel32")
@@ -3363,6 +3711,50 @@ def kisayol_sor(simge):
         kisayol_koy(simge)
 
 
+def mac_dene(app, sus, sonuc):
+    """--selftest'in Mac'e özel yarısı."""
+    sus.sirala()
+    app.processEvents()
+    kat = [mac.pencere(q).level() for q in (sus, sus.agac)]
+    assert kat == [mac.KAR_KATI, mac.AGAC_KATI] and kat[1] < 0, kat
+    assert mac.pencere(sus).ignoresMouseEvents()
+    sonuc["guc"] = mac.guc()
+    sus.guc_ayarla()
+    sus.guc_ayarla()
+    d, kesin = mac.dock_kutusu()
+    sonuc["dock"] = [d and [d.x(), d.y(), d.width(), d.height()], kesin,
+                     bool(mac._coredock())]
+    sonuc["ekran"] = [*mac.ekran_alani().getRect(),
+                      QApplication.primaryScreen().devicePixelRatio()]
+    sonuc["pencere"] = len(mac.pencere_kutulari())
+    sonuc["altta"] = mac.farenin_altinda()
+    i = sus.mac_ikon
+    for tur, ad in (("folder", "a"), ("disk", "b"), ("document file", "c.txt"),
+                    ("alias file", "d"), ("document file", "e.zip")):
+        a = i.sekil(ad, tur, True)
+        sonuc["sekil_" + ad] = None if a is None else round(float((a > 90).mean()), 2)
+    sus.mac_izin = True
+    i.sor()
+    saat = QElapsedTimer()
+    saat.start()
+    while (i.surec or i.olcen) and saat.elapsed() < 20000:
+        app.processEvents()
+        QThread.msleep(20)
+    sonuc["finder"] = i.hata or i.liste
+    sonuc["gorunum"] = i.gorunum()
+    sus.ikonlari_yenile(False)
+    sonuc["ikon"] = len(sus.ikon_yuzey)
+    if i.surec:                                # izin penceresi açık kaldı
+        i.surec.kill()
+    sus.mac_masaya_bak()
+    sus.mac_ele_bak()
+    mac.dock_tiklaninca(lambda: None)
+    mac.dockta_goster(True)
+    menu_cubugu_simgesi()
+    mac.uyutma(True)
+    mac.uyutma(False)
+
+
 def kendini_dene():
     """--selftest: Windows'a özel kısımları bir kere çalıştırır (CI için)."""
     app = QApplication(sys.argv)
@@ -3386,6 +3778,8 @@ def kendini_dene():
         kisayol_yaz(deneme, sys.executable, '"a b"', os.getcwd(), sys.executable)
         sonuc["kisayol"] = os.path.getsize(deneme) > 0
         os.remove(deneme)
+    if MAC:
+        mac_dene(app, sus, sonuc)
     for _ in range(60):
         sus.ilerle()
         app.processEvents()
@@ -3411,10 +3805,11 @@ def kendini_dene():
         sus.agac.grab()
     Rehber().grab()
     menu = QMenu()
-    dugme = CubukDugmesi(menu, kucuk_simge())
-    dugme.showMinimized()
-    app.processEvents()
-    dugme.hide()
+    if not MAC:
+        dugme = CubukDugmesi(menu, kucuk_simge())
+        dugme.showMinimized()
+        app.processEvents()
+        dugme.hide()
     if sys.platform == "win32":
         sonuc["cop"] = cop_durumu()
         sus.masaustune_bak()
@@ -3464,7 +3859,10 @@ def main():
         kendini_dene()
         return
     if "--quit" in sys.argv:
-        kapat()
+        if MAC:
+            mac.tek_kopya(KLASOR)              # açıksa kapatır
+        else:
+            kapat()
         return
     demo = "--demo" in sys.argv
     prova = "--party" in sys.argv
@@ -3486,6 +3884,12 @@ def main():
             sys.stdout = sys.stderr = open(GUNLUK, "w", encoding="utf-8", buffering=1)
     if sys.platform == "win32":
         geri_plana_al()
+    if MAC and not demo:
+        if not mac.tek_kopya(KLASOR) and not prova:
+            return                             # açıktı, kapattık
+        os.nice(5)                             # önce diğer programlar çalışsın
+        if PAKET:
+            sys.stdout = sys.stderr = open(GUNLUK, "w", encoding="utf-8", buffering=1)
 
     if sys.platform == "win32" and not PAKET:
         # Görev çubuğunda Python'un değil ağacın simgesi görünsün
@@ -3495,7 +3899,7 @@ def main():
     QPixmapCache.setCacheLimit(512)            # varsayılan 10 MB, bize gerekmez
     app.setApplicationName(AD)
     app.setQuitOnLastWindowClosed(demo)
-    if not demo:
+    if not demo and not MAC:
         # Zaten açıksa ona "kapan" de: kısayol böylece aç/kapa düğmesi olur.
         # İki kopya 1 baytlık ortak bellekle haberleşir, ağ kullanılmaz.
         hat = QSharedMemory("new-years-tree")
@@ -3569,13 +3973,19 @@ def main():
                 if not sus.agac.rehber_goruldu:
                     sus.agac.rehber_goruldu = True
                     sus.agac.kaydet()
+                if MAC and sus.mac_izin is None:
+                    QTimer.singleShot(300, sus.mac_izin_sor)
             sus.rehber = Rehber(bitti)
+            if MAC:
+                mac.one_gel()
             sus.rehber.show()
             sus.rehber.activateWindow()
 
         def ilk_acilis():
             if sys.platform == "win32":
                 kisayol_sor(simge)
+            if MAC and sus.agac.rehber_goruldu and sus.mac_izin is None:
+                sus.mac_izin_sor()
             if not sus.agac.rehber_goruldu and not prova:
                 rehber_ac()
 
@@ -3593,13 +4003,21 @@ def main():
                 cubuk_eylem = QAction(yazi("cubuk"), menu)
                 cubuk_eylem.setCheckable(True)
                 menu.addAction(cubuk_eylem)
+                if MAC:
+                    ikon_eylem = QAction(yazi("ikon_kar"), menu)
+                    ikon_eylem.setCheckable(True)
+                    ikon_eylem.triggered.connect(
+                        lambda acik: sus.mac_ikon_ayarla(acik, uyar=True))
+                    menu.aboutToShow.connect(
+                        lambda: ikon_eylem.setChecked(bool(sus.mac_izin)))
+                    menu.addAction(ikon_eylem)
                 menu.addSeparator()
             eylem = QAction(yazi(anahtar), menu)
             eylem.triggered.connect(lambda _=False, f=is_: f())
             menu.addAction(eylem)
         sus.agac.menu = menu
         kucuk = kucuk_simge()
-        cubuk = CubukDugmesi(menu, kucuk)
+        cubuk = None if MAC else CubukDugmesi(menu, kucuk)
 
         def cubuk_degis():
             sus.agac.cubukta = not sus.agac.cubukta
@@ -3607,6 +4025,10 @@ def main():
             QTimer.singleShot(150, cubuk_goster)       # menü önce kapansın
 
         def cubuk_goster():
+            if MAC:
+                mac.dockta_goster(sus.agac.cubukta)
+                sus.sirala()
+                return
             if sus.agac.cubukta:
                 cubuk.showMinimized()
             else:
@@ -3614,7 +4036,7 @@ def main():
         cubuk_eylem.triggered.connect(cubuk_degis)
         menu.aboutToShow.connect(lambda: cubuk_eylem.setChecked(sus.agac.cubukta))
         cubuk_goster()
-        tepsi = QSystemTrayIcon(kucuk, app)
+        tepsi = QSystemTrayIcon(menu_cubugu_simgesi() if MAC else kucuk, app)
         tepsi.setToolTip(AD)
         tepsi.setContextMenu(menu)
 
@@ -3622,7 +4044,14 @@ def main():
             if neden == QSystemTrayIcon.Trigger:
                 menu.popup(QCursor.pos())
                 menu.activateWindow()
-        tepsi.activated.connect(tepsi_tik)
+        if MAC:                                # orada tıklayınca menü zaten açılıyor
+            if not PAKET:                      # pakette kendi simgesi var
+                app.setWindowIcon(kucuk)
+            menu.setAsDockMenu()               # Dock simgesine sağ tık
+            QTimer.singleShot(500, lambda: mac.dock_tiklaninca(
+                lambda: sus.agac.menu_ac(QCursor.pos())))
+        else:
+            tepsi.activated.connect(tepsi_tik)
         tepsi.show()
         QTimer.singleShot(800, ilk_acilis)
     sys.exit(app.exec())

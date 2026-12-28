@@ -36,7 +36,7 @@ jobs:
           }
 
       - name: Build exe
-        run: pyinstaller --noconfirm --windowed --name NewYearsTree --icon assets/icon.ico --version-file assets/version_info.txt --noupx --debug noarchive --add-data "assets/Marcellus.ttf;assets" run.py
+        run: pyinstaller --noconfirm --windowed --name NewYearsTree --icon assets/icon.ico --version-file assets/version_info.txt --noupx --debug noarchive --add-data "assets/Marcellus.ttf;assets" --exclude-module mac_desktop run.py
 
       - name: Drop Qt parts the app does not use
         shell: pwsh

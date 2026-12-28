@@ -1,2 +1,5 @@
-PySide6-Essentials>=6.7
+PySide6-Essentials>=6.7; sys_platform != "darwin"
+PySide6-Essentials==6.9.*; sys_platform == "darwin"
 numpy>=1.26
+pyobjc-framework-Cocoa>=10; sys_platform == "darwin"
+pyobjc-framework-Quartz>=10; sys_platform == "darwin"

@@ -1,0 +1,83 @@
+name: Mac
+
+on:
+  push:
+    branches: [main]
+    paths: ["new_years_tree.py", "mac_desktop.py", "run.py", "mac/**", ".github/workflows/mac.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: mac-beta
+
+env:
+  VER: "1.2.0"
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, label: Apple-Silicon, plat: "macosx_11_0_arm64" }
+          - { os: macos-15-intel, label: Intel, plat: "macosx_10_15_x86_64" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install packages
+        run: |
+          # numpy's newest-macOS wheel would not start on older Macs
+          pip download --no-deps --only-binary=:all: --platform ${{ matrix.plat }} --python-version 3.12 -d wheels numpy
+          pip install wheels/*.whl
+          pip install -r requirements.txt pyinstaller
+
+      - name: Test on macOS
+        run: |
+          set -o pipefail
+          mkdir -p shots
+          python new_years_tree.py --selftest 2>&1 | tee shots/selftest-${{ matrix.label }}.txt || {
+            echo "::error title=Self-test::$(tail -12 shots/selftest-${{ matrix.label }}.txt | awk '{printf "%s%%0A",$0}')"; exit 1; }
+
+      - name: Build
+        run: bash mac/build.sh "$VER" ${{ matrix.label }}
+
+      - name: Test the built app
+        run: |
+          "dist/New Year's Tree.app/Contents/MacOS/NewYearsTree" --selftest
+          cp selftest.json shots/selftest-app-${{ matrix.label }}.txt
+          cat selftest.json
+
+      - name: Try it on the desktop
+        run: bash mac/try.sh ${{ matrix.label }}
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-${{ matrix.label }}
+          path: |
+            *.dmg
+            shots/
+
+  beta:
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Publish the test build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          printf '%s\n\n' "Test build for macOS 12 and later. Not notarized: the first time, open it from System Settings > Privacy & Security > Open Anyway." 'SHA-256' > notes.md
+          (cd out && find . -name '*.dmg' -exec sha256sum {} + | awk '{print "- `" $2 "`: `" $1 "`"}') >> notes.md
+          gh release delete mac-beta --yes --cleanup-tag || true
+          gh release create mac-beta $(find out -type f) --target "$GITHUB_SHA" --prerelease --title "Mac beta" --notes-file notes.md
