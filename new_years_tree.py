@@ -3444,11 +3444,27 @@ def kendini_dene():
     Path("selftest.json").write_text(metin, "utf-8")
 
 
+def kapat():
+    """--quit: açık ağaca "kapan" der ve kapanmasını bekler (kaldırma programı için)."""
+    app = QApplication(sys.argv)               # noqa: F841
+    for _ in range(50):
+        hat = QSharedMemory("new-years-tree")
+        if not hat.attach():
+            return
+        if hat.data() is not None:
+            hat.data()[0] = 1
+        hat.detach()
+        QThread.msleep(100)
+
+
 def main():
     if sys.stdout:                             # her konsol Türkçe harf yazamıyor
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     if "--selftest" in sys.argv:
         kendini_dene()
+        return
+    if "--quit" in sys.argv:
+        kapat()
         return
     demo = "--demo" in sys.argv
     prova = "--party" in sys.argv

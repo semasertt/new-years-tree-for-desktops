@@ -29,7 +29,7 @@ jobs:
       - run: pip install --no-binary pyinstaller pyinstaller
         env:
           PYINSTALLER_COMPILE_BOOTLOADER: "1"
-      - run: pyinstaller --noconfirm --windowed --name NewYearsTree --icon assets/icon.ico --version-file assets/version_info.txt --noupx --add-data "assets/Marcellus.ttf;assets" new_years_tree.py
+      - run: pyinstaller --noconfirm --windowed --name NewYearsTree --icon assets/icon.ico --version-file assets/version_info.txt --noupx --debug noarchive --add-data "assets/Marcellus.ttf;assets" run.py
 
       - name: Drop Qt parts the app does not use
         shell: pwsh

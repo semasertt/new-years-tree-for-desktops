@@ -34,6 +34,9 @@ Name: "tr"; MessagesFile: "compiler:Languages\Turkish.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"
 
+[InstallDelete]
+Type: filesandordirs; Name: "{app}\_internal"
+
 [Files]
 Source: "dist\NewYearsTree\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 
@@ -45,7 +48,7 @@ Name: "{autodesktop}\New Year's Tree"; Filename: "{app}\NewYearsTree.exe"; Tasks
 Filename: "{app}\NewYearsTree.exe"; Description: "{cm:LaunchProgram,New Year's Tree}"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
-Filename: "{sys}\taskkill.exe"; Parameters: "/f /im NewYearsTree.exe"; Flags: runhidden; RunOnceId: "StopTree"
+Filename: "{app}\NewYearsTree.exe"; Parameters: "--quit"; RunOnceId: "StopTree"
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{userappdata}\NewYearsTree"
