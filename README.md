@@ -11,7 +11,7 @@ A slowly turning 3D tree for the Windows desktop, with snow that settles on the 
 
 ![Windows desktop with the tree and snow-covered icons](docs/screenshot.jpg)
 
-**[Download for Windows](https://github.com/semasertt/new-years-tree-for-desktops/releases/latest/download/NewYearsTree-Setup.exe)** | **[Microsoft Store](https://apps.microsoft.com/detail/9NDZ8JZNCLW1)** | **[Website](https://semasertt.github.io/new-years-tree-for-desktops/)**
+**[Get it from Microsoft Store](https://apps.microsoft.com/detail/9NDZ8JZNCLW1)** | **[Setup file](https://github.com/semasertt/new-years-tree-for-desktops/releases/latest/download/NewYearsTree-Setup.exe)** | **[Website](https://semasertt.github.io/new-years-tree-for-desktops/)**
 
 ## Features
 
@@ -29,7 +29,7 @@ A slowly turning 3D tree for the Windows desktop, with snow that settles on the 
 
 Requires 64-bit Windows 10 (version 1809 or later) or Windows 11.
 
-1. Download and run [`NewYearsTree-Setup.exe`](https://github.com/semasertt/new-years-tree-for-desktops/releases/latest/download/NewYearsTree-Setup.exe). No administrator rights are required.
+1. Install it from [Microsoft Store](https://apps.microsoft.com/detail/9NDZ8JZNCLW1), or download and run [`NewYearsTree-Setup.exe`](https://github.com/semasertt/new-years-tree-for-desktops/releases/latest/download/NewYearsTree-Setup.exe). No administrator rights are required.
 2. Open the tree from the desktop shortcut. Using the shortcut again closes it.
 
 A portable zip is available on the [releases page](https://github.com/semasertt/new-years-tree-for-desktops/releases). To uninstall, go to **Settings > Apps**.

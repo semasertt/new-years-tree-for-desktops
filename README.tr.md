@@ -11,7 +11,7 @@ Windows masaüstünüz için kendi etrafında dönen 3D bir yılbaşı ağacı. 
 
 ![Ağaç ve karla kaplı ikonlarla Windows masaüstü](docs/screenshot.jpg)
 
-**[Windows için indirin](https://github.com/semasertt/new-years-tree-for-desktops/releases/latest/download/NewYearsTree-Setup.exe)** | **[Microsoft Store](https://apps.microsoft.com/detail/9NDZ8JZNCLW1)** | **[Web sitesi](https://semasertt.github.io/new-years-tree-for-desktops/)**
+**[Microsoft Store'dan indirin](https://apps.microsoft.com/detail/9NDZ8JZNCLW1)** | **[Kurulum dosyası](https://github.com/semasertt/new-years-tree-for-desktops/releases/latest/download/NewYearsTree-Setup.exe)** | **[Web sitesi](https://semasertt.github.io/new-years-tree-for-desktops/)**
 
 ## Özellikler
 
@@ -29,7 +29,7 @@ Windows masaüstünüz için kendi etrafında dönen 3D bir yılbaşı ağacı. 
 
 64 bit Windows 10 (1809 veya üzeri) ya da Windows 11 gerekir.
 
-1. [`NewYearsTree-Setup.exe`](https://github.com/semasertt/new-years-tree-for-desktops/releases/latest/download/NewYearsTree-Setup.exe) dosyasını indirip çalıştırın. Yönetici izni gerekmez.
+1. [Microsoft Store](https://apps.microsoft.com/detail/9NDZ8JZNCLW1)'dan kurun ya da [`NewYearsTree-Setup.exe`](https://github.com/semasertt/new-years-tree-for-desktops/releases/latest/download/NewYearsTree-Setup.exe) dosyasını indirip çalıştırın. Yönetici izni gerekmez.
 2. Ağacı masaüstü kısayoluyla açın. Kısayolu yeniden kullandığınızda ağaç kapanır.
 
 Kurulum gerektirmeyen zip dosyasını [sürümler sayfasında](https://github.com/semasertt/new-years-tree-for-desktops/releases) bulabilirsiniz. Uygulamayı kaldırmak için **Ayarlar > Uygulamalar** bölümünü kullanın.
