@@ -90,7 +90,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 28px}footer .wrap span:first-ch
 .trees figure{text-align:center}.trees img{width:100%;height:auto;display:block}
 .trees figcaption{margin-top:14px;font-size:.9375rem;color:var(--mist);line-height:1.45}.trees strong{display:block;color:var(--fur);font-weight:600;font-size:1.0625rem}
 @media(max-width:860px){.trees{grid-template-columns:repeat(5,min(62vw,250px));overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:14px;margin-inline:-20px;padding-inline:20px}.trees figure{scroll-snap-align:center}}
-.under a{color:inherit;display:inline-block;margin-top:10px}
+.under.mac{margin-top:8px}.under.mac a{color:inherit;margin-left:10px}
 </style>
 </head>
 <body>
@@ -107,7 +107,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 28px}footer .wrap span:first-ch
       <p class="lead"><span data-l="en">A slowly turning 3D tree, soft lights, and snow that settles on the outline of your icons.</span><span data-l="tr">Masaüstünüzde dönen 3D bir ağaç, yumuşak ışıklar ve ikonlarınızın üstünde biriken kar.</span></p>
       <div class="cd" id="cd" role="timer" hidden></div>
       <a class="btn" data-snow href="https://apps.microsoft.com/detail/9NDZ8JZNCLW1"><span data-l="en">Get it from Microsoft Store</span><span data-l="tr">Microsoft Store'dan indir</span></a>
-      <p class="under"><span data-l="en">Free and open source, for Windows 10 and 11</span><span data-l="tr">Windows 10 ve 11 için ücretsiz ve açık kaynaklı</span><br><a href="https://github.com/semasertt/new-years-tree-for-desktops/releases/latest/download/NewYearsTree-Setup.exe"><span data-l="en">Or download the setup file</span><span data-l="tr">Ya da kurulum dosyasını indirin</span></a></p>
+      <p class="under"><span data-l="en">Free and open source, for Windows 10 and 11</span><span data-l="tr">Windows 10 ve 11 için ücretsiz ve açık kaynaklı</span></p>
+      <p class="under mac"><span data-l="en">Mac (beta):</span><span data-l="tr">Mac (beta):</span> <a href="https://github.com/semasertt/new-years-tree-for-desktops/releases/download/mac-beta/NewYearsTree-Mac-Apple-Silicon.dmg">Apple Silicon</a> <a href="https://github.com/semasertt/new-years-tree-for-desktops/releases/download/mac-beta/NewYearsTree-Mac-Intel.dmg">Intel</a></p>
       <div class="try" id="try">
         <p><span data-l="en">Try a tree style and a color theme</span><span data-l="tr">Bir ağaç modeli ve renk teması deneyin</span></p>
         <div class="opts" role="group" aria-label="Tree style"><button type="button" class="opt" data-style="classic" aria-pressed="true"><img src="trees/classic.webp" alt="" width="50" height="55"><span class="vh"><span data-l="en">Classic</span><span data-l="tr">Klasik</span></span></button><button type="button" class="opt" data-style="snowy" aria-pressed="false"><img src="trees/snowy.webp" alt="" width="50" height="55"><span class="vh"><span data-l="en">Snowy</span><span data-l="tr">Karlı</span></span></button><button type="button" class="opt" data-style="white" aria-pressed="false"><img src="trees/white.webp" alt="" width="50" height="55"><span class="vh"><span data-l="en">White</span><span data-l="tr">Beyaz</span></span></button><button type="button" class="opt" data-style="midnight" aria-pressed="false"><img src="trees/midnight.webp" alt="" width="50" height="55"><span class="vh"><span data-l="en">Midnight blue</span><span data-l="tr">Gece mavisi</span></span></button><button type="button" class="opt" data-style="lights" aria-pressed="false"><img src="trees/lights.webp" alt="" width="50" height="55"><span class="vh"><span data-l="en">Tree of lights</span><span data-l="tr">Işıktan ağaç</span></span></button></div>
@@ -153,9 +154,10 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 28px}footer .wrap span:first-ch
   <div>
     <h2><span data-l="en">Installation</span><span data-l="tr">Kurulum</span></h2>
     <ol>
-      <li><span><span data-l="en">Download <strong>NewYearsTree-Setup.exe</strong> and run it.</span><span data-l="tr"><strong>NewYearsTree-Setup.exe</strong> dosyasını indirip çalıştırın.</span></span></li>
-      <li><span><span data-l="en">Open the tree from the desktop shortcut. Using the shortcut again closes it.</span><span data-l="tr">Ağacı masaüstü kısayoluyla açın. Kısayolu yeniden kullandığınızda ağaç kapanır.</span></span></li>
+      <li><span><span data-l="en">Open the app in <strong>Microsoft Store</strong> and select <strong>Get</strong> or <strong>Install</strong>.</span><span data-l="tr">Uygulamayı <strong>Microsoft Store</strong>'da açın ve <strong>Al</strong> ya da <strong>Yükle</strong> düğmesini seçin.</span></span></li>
+      <li><span><span data-l="en">Open the tree from the Start menu. Opening it again closes it.</span><span data-l="tr">Ağacı Başlat menüsünden açın. Aynı yolla yeniden açtığınızda ağaç kapanır.</span></span></li>
       <li><span><span data-l="en">To uninstall, go to <strong>Settings &gt; Apps</strong>.</span><span data-l="tr">Kaldırmak için <strong>Ayarlar &gt; Uygulamalar</strong> bölümünü kullanın.</span></span></li>
+      <li><span><span data-l="en"><strong>On a Mac (beta):</strong> open the .dmg and drag the tree to Applications. The first time, macOS blocks it; allow it in <strong>System Settings &gt; Privacy &amp; Security &gt; Open Anyway</strong>. Requires macOS 12 or later.</span><span data-l="tr"><strong>Mac'te (beta):</strong> .dmg dosyasını açıp ağacı Uygulamalar'a sürükleyin. macOS ilk açılışta engeller; <strong>Sistem Ayarları &gt; Gizlilik ve Güvenlik &gt; Yine de Aç</strong> ile izin verin. macOS 12 veya üzeri gerekir.</span></span></li>
     </ol>
   </div>
   <div>
@@ -163,7 +165,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 28px}footer .wrap span:first-ch
     <dl>
       <div><dt><span data-l="en">Works offline</span><span data-l="tr">Çevrimdışı çalışır</span></dt><dd><span data-l="en">No data is collected, and no administrator rights are required.</span><span data-l="tr">Veri toplamaz, yönetici izni istemez.</span></dd></div>
       <div><dt><span data-l="en">Light on your PC</span><span data-l="tr">Bilgisayarınızı yormaz</span></dt><dd><span data-l="en">The animation pauses when the desktop is covered, the processor is busy or battery saver is on.</span><span data-l="tr">Masaüstü kaplıyken, işlemci yoğunken ve pil tasarrufu açıkken animasyon duraklar.</span></dd></div>
-      <div><dt><span data-l="en">Signed by Microsoft</span><span data-l="tr">Microsoft imzalı</span></dt><dd><span data-l="en">The Microsoft Store version is checked and signed by Microsoft. The separate setup file is not signed yet, so Windows may display a “Windows protected your PC” message. You can verify your download with the SHA-256 checksum published with each release.</span><span data-l="tr">Microsoft Store sürümünü Microsoft denetler ve imzalar. Ayrı kurulum dosyası henüz imzalı değildir; Windows, “Windows bilgisayarınızı korudu” uyarısını gösterebilir. İndirdiğiniz dosyayı her sürümle yayımlanan SHA-256 değeriyle doğrulayabilirsiniz.</span></dd></div>
+      <div><dt><span data-l="en">Signed by Microsoft</span><span data-l="tr">Microsoft imzalı</span></dt><dd><span data-l="en">The app is checked and signed by Microsoft, and updates itself through Microsoft Store.</span><span data-l="tr">Uygulamayı Microsoft denetler ve imzalar, güncellemeleri Microsoft Store üzerinden gelir.</span></dd></div>
     </dl>
   </div>
 </div></section>
